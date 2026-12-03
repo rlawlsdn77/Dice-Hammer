@@ -10,6 +10,6 @@
 - 렌더링 파이프라인: URP
 - 타겟 플랫폼: PC (Windows)
 - 형상 관리 / 협업: Git, GitHub
-- 사용 에셋 / 툴: Blender, Unity AssetStore / Rider, DOTween, Cinemachine
+- 패키지 : Entites / Entities Graphics / Unity Physics / Hierarchy Decorator
 
 
