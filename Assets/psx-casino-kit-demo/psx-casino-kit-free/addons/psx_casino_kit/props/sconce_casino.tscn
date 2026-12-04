@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://addons/psx_casino_kit/models/sconce_casino_model.glb" id="1"]
+[ext_resource type="Script" path="res://addons/psx_casino_kit/machine.gd" id="2"]
+
+[sub_resource type="BoxShape3D" id="box0"]
+size = Vector3(0.4200, 0.2750, 0.2100)
+
+[sub_resource type="BoxShape3D" id="box1"]
+size = Vector3(0.4240, 0.1000, 0.1440)
+
+[node name="sconce_casino" instance=ExtResource("1")]
+script = ExtResource("2")
+kind = "powered"
+on = true
+lit = PackedStringArray("sconce_casino_glow")
+
+[node name="Collision" type="StaticBody3D" parent="sconce_casino"]
+
+[node name="Box" type="CollisionShape3D" parent="sconce_casino/Collision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 2.0175, 0.1050)
+shape = SubResource("box0")
+
+[node name="Collision" type="StaticBody3D" parent="sconce_casino/sconce_casino_glow"]
+
+[node name="Box" type="CollisionShape3D" parent="sconce_casino/sconce_casino_glow/Collision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 2.1000, 0.1400)
+shape = SubResource("box1")

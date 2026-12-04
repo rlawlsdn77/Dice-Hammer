@@ -24,7 +24,8 @@ public class PlayerStat : ScriptableObject
     [Header("Resources")] 
     public Relic[] Relic;
     public float Chip;
-    
+    public float MaxChip;
+
     /*
      * # 플레이어 스탯 데이터 목록들 (IComponentData로 묶을지 SO로 묶을지 아직 미정이긴한데 지금은 SO로 묶기로 임시 결정)
      *
