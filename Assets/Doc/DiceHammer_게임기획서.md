@@ -3,9 +3,7 @@
 > **고른 방향으로, 주사위가 구른다.**
 > 지하 카지노 투기장 **세븐스 핏(Seventh Pit)**에 끌려온 도박꾼이 **심판 주사위**를 박은 망치로 싸웁니다. 방향키로 칠 면을 고르면 그 방향으로 주사위가 굴러서 다음에 칠 수 있는 면이 바뀝니다. 7웨이브째 딜러를 쓰러뜨리면 빚 탕감, 쓰러지면 빚이 두 배입니다.
 
-![웹 프로토타입 전투 화면](DiceHammer_images/10_prototype_screen.png)
-
-> 제작 일정·비용·시장 조사는 `DiceHammer_1인개발제작기획.md`에 있습니다. 이 문서의 수치는 대부분 가안이며, 2주차 플레이테스트(Go/No-Go)와 5주차 밸런스 조정에서 확정합니다.
+> 제작 일정·비용·시장 조사는 `DiceHammer_1인개발제작기획.md`에 있습니다 (저장소 밖 기획 폴더에 보관, 이 저장소에는 없음). 이 문서의 수치는 대부분 가안이며, 2주차 플레이테스트(Go/No-Go)와 5주차 밸런스 조정에서 확정합니다.
 
 ---
 
@@ -155,9 +153,12 @@ public static class Dice
         return f;   // 입력 없음
     }
 
-    // (아직 구현 안 됨) 차지 스윙: newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다
+    // 차지 스윙: newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다.
+    // 무작위 선택(가운데를 뺀 5면 중 하나 · 회전 0~3)은 부르는 쪽이 한다
     public static DiceFaces ShuffleTo(DiceFaces f, int newCenter, int rotation)
     {
+        if (newCenter < 1 || newCenter > 6) throw new ArgumentOutOfRangeException(nameof(newCenter));
+
         if (newCenter == 7 - f.Center)
             f = Roll(Roll(f, Vector2Int.up), Vector2Int.up);
         else if (newCenter != f.Center)
@@ -169,17 +170,16 @@ public static class Dice
         return f;
     }
 
-    private static Vector2Int FindDirection(DiceFaces f, int pip)
-    {
-        if (f.Up == pip) return Vector2Int.up;
-        if (f.Right == pip) return Vector2Int.right;
-        if (f.Down == pip) return Vector2Int.down;
-        return Vector2Int.left;
-    }
+    // 십자 네 칸 순서 (위 · 오른쪽 · 아래 · 왼쪽)와 그 칸의 면
+    public static readonly Vector2Int[] Directions = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+    public static int FaceAt(DiceFaces f, Vector2Int dir) { /* 방향 칸의 면, 방향 없음이면 가운데 */ }
+
+    // 네 칸 중 pip이 있는 방향 (없으면 예외)
+    private static Vector2Int FindDirection(DiceFaces f, int pip) { /* Directions를 돌며 FaceAt 비교 */ }
 }
 ```
 
-굴림 규칙은 단위 테스트를 먼저 만듭니다 (모든 상태에서 4방향 `Dice.Roll`과 `Dice.ShuffleTo` 후 네 칸에 가운데가 없음, `ShuffleTo` 후 가운데 = 지정한 면. `상+하 = 7`, `좌+우 = 7`은 `DiceFaces` 구조로 보장됨). 조합도 같이 테스트합니다 (3-5 `PairTracker`: 새 짝에서 각 면이 한 짝에만 속함, 직전과 같은 배치가 안 나옴, 1·3 같은 짝이 1 → 2 또는 5 → 3 순서로 발동, 은색 칸을 치면 다음 십자에 금색 칸이 생김).
+굴림 규칙에서 꼭 지켜야 할 것 (모든 상태에서 4방향 `Dice.Roll`과 `Dice.ShuffleTo` 후 네 칸에 가운데가 없음, `ShuffleTo` 후 가운데 = 지정한 면. `상+하 = 7`, `좌+우 = 7`은 `DiceFaces` 구조로 보장됨). 조합에서 꼭 지켜야 할 것 (3-5 `PairTracker`: 새 짝에서 각 면이 한 짝에만 속함, 직전과 같은 배치가 안 나옴, 1·3 같은 짝이 1 → 2 또는 5 → 3 순서로 발동, 은색 칸을 치면 다음 십자에 금색 칸이 생김).
 
 **십자 표시**
 - 면마다 숫자와 효과 아이콘을 그리고, **합이 7인 면끼리 같은 색 계열**로 칠합니다 (1·6 붉은 계열, 2·5 주황 계열, 3·4 푸른 계열). 조합 짝이 바뀌어도 면 색은 그대로입니다. 바닥이 초록 펠트라 초록은 쓰지 않습니다. 네 칸 뒤에는 어두운 받침을 깔아 펠트와 대비를 높입니다.
@@ -195,6 +195,8 @@ public static class Dice
 - **십자는 캐릭터보다 나중에 그립니다.** 50° 쿼터뷰에서는 위 칸이 캐릭터 몸에 가려지므로 십자를 항상 위에 그리고, 캐릭터는 반투명 실루엣으로 십자 위에 한 번 더 그려 둘 다 보이게 합니다. 구현은 URP Renderer의 **Render Objects** 3개로 순서를 정합니다: ① `CrossNet` 레이어(깊이 테스트 Always) → ② `Player` 실루엣 → ③ `Telegraph`(적 공격 예고).
 - **적이 십자 위에 서면 십자를 옅게(55%)** 해서 붙어 있는 적의 몸이 보이게 하고, 적의 **공격 예고 테두리는 십자보다 위에** 그립니다 (3-7).
 - 가운데 칸은 친 순간 밝게 튀어 올랐다 가라앉습니다 (0.15초).
+
+![전투 화면 목업: 발밑 십자 · 금색 칸 · 조합 램프](DiceHammer_images/02_crossnet_hud.png)
 
 ## 3-4. 스윙 판정과 면 효과
 
@@ -298,7 +300,9 @@ public struct DicePair
     public int pipB;
     public PairEffectType effect;
 
+    public DicePair(int pipA, int pipB, PairEffectType effect) { this.pipA = pipA; this.pipB = pipB; this.effect = effect; }
     public bool IsPairOf(int a, int b) => (pipA == a && pipB == b) || (pipA == b && pipB == a);
+    public bool IsSevenSum => pipA + pipB == 7;   // 배너 "SEVEN BREAK!" / "COMBO!"
 }
 
 public class PairTracker
@@ -308,17 +312,22 @@ public class PairTracker
     private readonly DicePair[] pairs = new DicePair[3];   // 0 광역 공격 · 1 제어 · 2 방어·버프
     private readonly bool[] isLampOn = new bool[3];
     private readonly PairConfig config;
+    private readonly System.Random random;
     private float lockRemainTime;     // 0보다 크면 잭팟 후 정산 중
 
     public bool IsLocked => lockRemainTime > 0f;
     public float LockRemainTime => lockRemainTime;
     public int Cycle { get; private set; }          // 0 = 첫 사이클 (합 7 짝)
+    public int PreviousPip => previousPip;
+    public int PreviousPreviousPip => previousPreviousPip;
     public DicePair GetPair(int slot) => pairs[slot];
     public bool IsLampOn(int slot) => isLampOn[slot];
 
-    public PairTracker(PairConfig config)
+    // random은 시드를 고정해 같은 추첨을 재현할 때 넘긴다 (짝 · 효과 추첨에 씀)
+    public PairTracker(PairConfig config, System.Random random = null)
     {
         this.config = config;   // jackpotLockTime 8초, firstPairs, 역할별 효과 후보
+        this.random = random ?? new System.Random();
     }
 
     public void Reset(int startCenterPip)
@@ -374,6 +383,13 @@ public class PairTracker
         return true;
     }
 
+    // 금색 칸: 이 칸을 치면 조합 완성. twoAgoPip은 평소 PreviousPreviousPip, 스윙 선딜 중에는 PreviousPip
+    public bool IsGoldCell(DiceFaces faces, Vector2Int dir, int twoAgoPip) => FindSlot(twoAgoPip, Dice.FaceAt(faces, dir)) >= 0;
+    // 은색 칸: 이 칸을 치면 다음 십자에 금색 칸이 생김 (그때의 두 번 전 면 = 지금 가운데)
+    public bool IsSilverCell(DiceFaces faces, Vector2Int dir) { /* Roll한 다음 십자의 네 칸에 FindSlot(faces.Center, 면) >= 0인 칸이 있는지 */ }
+    // 네 칸(Dice.Directions 순서)에 CellMark { None, Gold, Silver }를 채움. 금색 우선, 네 칸 모두 은색이면 은색 숨김
+    public void GetCellMarks(DiceFaces faces, int twoAgoPip, CellMark[] marks) { /* ... */ }
+
     // 면 6개를 짝 3개로 나누고(직전과 같은 배치 제외), 역할마다 효과를 하나씩 뽑는다
     private void RollPairs()
     {
@@ -381,12 +397,8 @@ public class PairTracker
         do { Shuffle(faces); } while (IsSameSplit(faces));
         for (int slot = 0; slot < pairs.Length; slot++)
         {
-            pairs[slot] = new DicePair
-            {
-                pipA = faces[slot * 2],
-                pipB = faces[slot * 2 + 1],
-                effect = config.PickEffect((PairRole)slot, pairs[slot].effect),   // 가능하면 직전과 다른 효과
-            };
+            PairEffectType effect = config.PickEffect((PairRole)slot, pairs[slot].effect, random);   // 가능하면 직전과 다른 효과
+            pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], effect);
         }
     }
     // Shuffle(피셔-예이츠)과 IsSameSplit(지금 pairs와 같은 3쌍인지 비교)은 생략
@@ -645,14 +657,12 @@ public class PairTracker
 ```
 Assets/
 ├─ Scripts/      DiceHammer.asmdef (게임 코드 어셈블리)
-│  ├─ Player/   PlayerController · PlayerDice · Dice(DiceFaces) · AimPreview (+ PlayerSwing · PlayerDash · CrossNetView)
+│  ├─ Player/   PlayerController · PlayerDice · Dice(DiceFaces) · DicePair · PairTracker · CrossNetView · AimPreview (+ PlayerSwing · PlayerDash)
 │  ├─ Monster/  Enemy(기본) + 적 4종 · PoolManager (+ 보스)
 │  └─ SO/       ScriptableObject 스크립트와 에셋 (PlayerConfig · SwingConfig · FaceData ×6 · PairEffectData ×8
 │               · EnemyData ×4 · WaveData ×7 · BossData · EngraveData ×9 · 각종 Config · ArenaData)
-├─ Tests/
-│  └─ EditMode/ 단위 테스트 (DiceTests · 이후 PairTracker 등)
 ├─ Editor/      에디터 도구 (AimPreviewCreator · DefaultFontSetup)
-├─ Assets/      Material · Shader · UI(UXML · PanelSettings) · 외부 에셋
+├─ Art/         Material · Shader · UI(UXML · PanelSettings) · 외부 에셋
 ├─ Fonts/       NotoSansKR
 ├─ Scenes/      지금 Dice(시험용) → Title · Arena
 └─ Doc/         기획서 · 작업현황
@@ -664,7 +674,7 @@ Assets/
 | `SwingConfig` | `hitRange` 2.2, `hitAngle` 90, `baseSwingDuration` 0.32, `inputBufferTime` 0.15(대시 중이면 대시 끝까지), `aimAssistAngle` 70, `aimAssistExtraRange` 0.8, `chargeTime` 0.6 (`Shift` + 방향키, 방향키 유지만으로는 반복·차지 없음), `chargeMoveSpeedRate` 0.5, `chargeDamageRate` 2, `cheerChargeTime` 0.2, `cheerDamageRate` 3, `cheerShockwaveRadius` 4, `cheerShockwaveDamage` 30 |
 | `FaceData` ×6 | `faceId`, `pip`, `faceType`, `displayName`, `pairColor`, `faceIcon`(색약 대응 아이콘), `damage`, `hitCount`, `swingDuration`, `isEffectOnWhiff`(4만 true), 효과 수치(`markDuration`·`markDamageBonus`·`comboInterval` 0.12·`staggerTime`·`chainCount`·`chainRange`·`chainDamage`·`barrierDuration`·`whiffBarrierDuration` 1.5·`barrierLayers`·`barrierInvincibleTime` 0.3·`knockbackDistance`·`canBreakGuard`·`guardBreakTime` 4·`blastOffset`·`blastRadius`) |
 | `PairEffectData` ×8 | `pairEffectId`, `effectType`, `role`, `displayName`, `icon`, 효과 수치(`chainBlastDamage` 40·`chainBlastRadius` 2·`chainBlastFallbackToHitTargets` true / `stormRadius` 6·`stormDamage` 20 / `rainTargetCount` 3·`rainSearchRange` 8·`rainDelay` 0.5·`rainRadius` 1.5·`rainDamage` 20·`rainStackLifetime` 5 / `wallSlamKnockback` 8·`wallSlamDamage` 40·`wallSlamEnemyCollision` false·`stunTime` 1 / `markAllRadius` 5·`markAllStagger` 0 / `shockBarrierAddLayers` 1·`shockBarrierTime` 6·`shockDuration` 6·`shockRadius` 1.2·`shockDamage` 20 / `freeSpinTime` 2 / `doubleDownHits` 3·`doubleDownRate` 2) |
-| `PairConfig` | `jackpotLockTime` 8, `firstPairs`(1·6 연쇄 폭발, 2·5 벽꽝, 3·4 감전 보호막), 역할별 효과 후보 목록(광역 공격 3 · 제어 2 · 방어·버프 3), 역할 색(금색·보라·연두), `PickEffect(role, previous)` |
+| `PairConfig` | `jackpotLockTime` 8, `firstPairs`(1·6 연쇄 폭발, 2·5 벽꽝, 3·4 감전 보호막), 역할별 효과 후보 목록(광역 공격 3 · 제어 2 · 방어·버프 3), 역할 색(금색·보라·연두), `PickEffect(role, previous, random)` |
 | `CheerConfig` | `maxCheer` 100, `killCheer` 1, `eliteKillCheer` 5, `pairBreakCheer` 5, `jackpotCheer` 20, `oneShotCheer` 10 |
 | `HitFeelConfig` | 단계별(`Normal`·`Charge`·`PairBreak`·`Jackpot`·`Cheer`) `hitStopTime`·`shakeStrength`·`hitSound`, `hurtHitStopTime` 0.06, `shakeDuration` 0.15 |
 | `EnemyData` ×4 | `enemyId`, `enemyType`, 체력·속도·공격 피해·예고 시간·공격 간격·사거리, `guardAngle`·`guardDamageRate`(방패병), `dashSpeed`·`dashDistance`·`barrierStunTime` 2.5·`stunDamageBonus` 0.5·`wallStunTime` 1.5(굴리개), `pipChangeInterval` 4·`eliteOneShotRate` 0.5(경호원), 칩·점수, 엘리트 배율(체력 2.5 · 공격 1.5 · `eliteStatusRate` 0.5) |
@@ -693,14 +703,14 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 
 | 주요 스크립트 | 역할 |
 |---|---|
-| `PlayerController` · `PlayerSwing` · `PlayerDash` | 이동·바라보는 방향 / 4방향 면 입력·버퍼·차지·자동 조준·판정 / 대시·무적 |
-| `PlayerDice` | 플레이어의 `DiceFaces` 상태 보관, 굴린 뒤 `OnRolled` 이벤트 |
-| `Dice`(`DiceFaces`) · `PairTracker` · `CheerGauge` | 굴림 규칙 / 조합 판정·램프·잭팟·새 조합 추첨 / 게이지 (모두 MonoBehaviour가 아닌 순수 C# → 단위 테스트) |
+| `PlayerController` · `PlayerSwing` · `PlayerDash` | 이동·바라보는 방향 / 4방향 면 입력(버튼 액션 `RollUp`·`RollRight`·`RollDown`·`RollLeft`)·버퍼·차지·자동 조준·판정 / 대시·무적 |
+| `PlayerDice` | 플레이어의 `DiceFaces` 상태 보관, 굴린 뒤 `OnRolled` 이벤트. `PairConfig`를 받아 `PairTracker`도 만들어 보관 (조합 기록과 주사위를 한 곳에) |
+| `Dice`(`DiceFaces`) · `PairTracker` · `CheerGauge` | 굴림 규칙 / 조합 판정·램프·잭팟·새 조합 추첨 / 게이지 (모두 MonoBehaviour가 아닌 순수 C#) |
 | `FaceEffectRunner` · `PairEffectRunner` | 면 효과 6종 / 조합 효과 8종 실행 |
 | `CrossNetView` · `PairLampView` · `AimPreview` | 발밑 십자(월드 공간 오브젝트, `OnRolled` 구독. 숫자 + 면 아이콘, 금색·은색 칸, 적이 올라서면 옅게) / 위쪽 램프 UI(짝·효과 이름, 잠금 회전) / 바닥 공격 범위 부채꼴 |
 | `FaceInfoPanel` · `OffscreenIndicator` | 면 정보 패널 (간단히·자세히·끄기) / 화면 밖 적 표시 |
 | `HitFeel` | `HitStop(time)` · `Shake(strength)` 두 함수 (타격감 5단계) |
-| `Enemy` + 4종(`Enemy` 상속) · `DealerBoss` | 적 AI (상태 머신) / 보스 사이클 |
+| `Enemy` + 4종(`Enemy` 상속) · `DealerBoss` | 적 AI (상태 머신, **CharacterController**로 플레이어를 직접 쫓음 · 넉백과 벽 충돌도 같은 `Move`로 처리, NavMesh는 쓰지 않음) / 보스 사이클 |
 | `PoolManager` | 오브젝트 풀. 처음에는 공용 풀 하나(적 · 이펙트 · 칩 등)로 만들고, 나중에 종류별 풀로 나눔 |
 | `WaveManager` · `RunManager` · `EngraveShop` | 스폰·묶음 / 판 흐름·`RunState` / 각인 구매 |
 

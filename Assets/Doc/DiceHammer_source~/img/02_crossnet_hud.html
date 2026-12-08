@@ -1,0 +1,149 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#101218;font-family:'Malgun Gothic',system-ui,sans-serif}
+.w{fill:#f2f2f2}.g{fill:#a7abb6}
+.lead{stroke:#f2f2f2;stroke-opacity:.55;stroke-width:1.2;fill:none}
+</style></head><body>
+<svg width="1200" height="720" viewBox="0 0 1200 720" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="felt" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#23804f"/><stop offset="1" stop-color="#145a37"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<symbol id="ico1" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="10" cy="10" r="3.2" fill="currentColor"/></symbol>
+<symbol id="ico2" viewBox="0 0 20 20"><path d="M2 3 L9 10 L2 17 M10 3 L17 10 L10 17" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="ico3" viewBox="0 0 20 20"><polygon points="12,1 3,11 9,11 7,19 17,8 11,8" fill="currentColor"/></symbol>
+<symbol id="ico4" viewBox="0 0 20 20"><path d="M10 1 L18 4 V10 C18 15 14 18 10 19 C6 18 2 15 2 10 V4 Z" fill="currentColor"/></symbol>
+<symbol id="ico5" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="9" width="4" height="10" rx="1" fill="currentColor"/></symbol>
+<symbol id="ico6" viewBox="0 0 20 20"><polygon points="10,0 12.2,6 18.5,3.5 14.5,8.8 20,12 13.5,12.6 14.8,19 10,14.8 5.2,19 6.5,12.6 0,12 5.5,8.8 1.5,3.5 7.8,6" fill="currentColor"/></symbol>
+</defs>
+<!-- stands / neon -->
+<rect x="0" y="0" width="1200" height="720" fill="#101218"/>
+<path d="M60 170 Q600 40 1140 170" stroke="#ff3d8b" stroke-width="3" fill="none" filter="url(#glow)" opacity=".8"/>
+<path d="M30 230 Q600 90 1170 230" stroke="#37d3ff" stroke-width="2" fill="none" filter="url(#glow)" opacity=".6"/>
+<g fill="#2a2e3a"><circle cx="160" cy="190" r="9"/><circle cx="200" cy="178" r="9"/><circle cx="240" cy="168" r="9"/><circle cx="960" cy="168" r="9"/><circle cx="1000" cy="178" r="9"/><circle cx="1040" cy="190" r="9"/><circle cx="420" cy="132" r="9"/><circle cx="780" cy="132" r="9"/></g>
+
+<!-- arena floor (octagon, quarter-view squash) -->
+<g transform="translate(600,420) scale(1,0.6) rotate(22.5)">
+<polygon points="380,0 268.7,268.7 0,380 -268.7,268.7 -380,0 -268.7,-268.7 0,-380 268.7,-268.7" fill="#4a2a16"/>
+<polygon points="350,0 247.5,247.5 0,350 -247.5,247.5 -350,0 -247.5,-247.5 0,-350 247.5,-247.5" fill="url(#felt)" stroke="#9a6838" stroke-width="5"/>
+</g>
+
+<!-- swing sector (right, 90deg, on floor) -->
+<g transform="translate(600,440) scale(1,0.6)">
+<path d="M0 0 L170 -170 A240 240 0 0 1 170 170 Z" fill="#ffd34d" fill-opacity=".10" stroke="#ffd34d" stroke-opacity=".35"/>
+</g>
+
+<!-- cross net decal under player -->
+<g transform="translate(600,440) scale(1,0.6)">
+<g filter="url(#glow)" opacity=".9">
+<rect x="-32" y="-32" width="64" height="64" rx="8" fill="#4cb3f0"/>
+<rect x="-32" y="-100" width="64" height="64" rx="8" fill="#e0661b"/>
+<rect x="-32" y="36" width="64" height="64" rx="8" fill="#f5a524"/>
+<rect x="-100" y="-32" width="64" height="64" rx="8" fill="#e8608a"/>
+<rect x="36" y="-32" width="64" height="64" rx="8" fill="#c62839"/>
+</g>
+<rect x="32" y="-36" width="72" height="72" rx="10" fill="none" stroke="#ffd34d" stroke-width="5"/>
+<g font-size="34" font-weight="700" text-anchor="middle">
+<text x="-9" y="12" fill="#101218">3</text><text x="-9" y="-56" fill="#ffffff">5</text><text x="-9" y="80" fill="#101218">2</text>
+<text x="-77" y="12" fill="#ffffff">1</text><text x="59" y="12" fill="#ffffff">6</text>
+</g>
+<use href="#ico3" x="5" y="-10" width="20" height="20" color="#101218"/>
+<use href="#ico5" x="5" y="-78" width="20" height="20" color="#ffffff"/>
+<use href="#ico2" x="5" y="58" width="20" height="20" color="#101218"/>
+<use href="#ico1" x="-63" y="-10" width="20" height="20" color="#ffffff"/>
+<use href="#ico6" x="73" y="-10" width="20" height="20" color="#ffffff"/>
+</g>
+<circle cx="708" cy="420" r="11" fill="#101218" stroke="#ffd34d" stroke-width="2"/>
+<text x="708" y="425" fill="#ffd34d" font-size="14" font-weight="700" text-anchor="middle">7</text>
+
+<!-- chip stacks -->
+<g><ellipse cx="880" cy="350" rx="26" ry="10" fill="#7a1d24"/><rect x="854" y="322" width="52" height="28" fill="#b8323c"/><ellipse cx="880" cy="322" rx="26" ry="10" fill="#e05561"/></g>
+<g><ellipse cx="330" cy="470" rx="26" ry="10" fill="#1d3f7a"/><rect x="304" y="440" width="52" height="30" fill="#2f5fd0"/><ellipse cx="330" cy="440" rx="26" ry="10" fill="#5a86e8"/></g>
+
+<!-- enemies: chip guards in sector (right) -->
+<g>
+<ellipse cx="740" cy="452" rx="18" ry="7" fill="#000" opacity=".35"/><circle cx="740" cy="430" r="17" fill="#b8323c" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 4"/><circle cx="740" cy="408" r="8" fill="#e9c7a4"/>
+<ellipse cx="785" cy="485" rx="18" ry="7" fill="#000" opacity=".35"/><circle cx="785" cy="463" r="17" fill="#b8323c" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 4"/><circle cx="785" cy="441" r="8" fill="#e9c7a4"/>
+<ellipse cx="770" cy="410" rx="18" ry="7" fill="#000" opacity=".35"/><circle cx="770" cy="388" r="17" fill="#b8323c" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 4"/><circle cx="770" cy="366" r="8" fill="#e9c7a4"/>
+<!-- mark icons (1 표식) -->
+<g font-size="11" font-weight="700" text-anchor="middle">
+<rect x="731" y="384" width="18" height="16" rx="4" fill="#e8608a"/><text x="740" y="396" fill="#fff">1</text>
+<rect x="776" y="417" width="18" height="16" rx="4" fill="#e8608a"/><text x="785" y="429" fill="#fff">1</text>
+</g>
+</g>
+<!-- dice head bouncer (up) -->
+<g>
+<ellipse cx="600" cy="322" rx="22" ry="8" fill="#000" opacity=".35"/>
+<rect x="584" y="276" width="32" height="44" rx="8" fill="#2b2f3a"/>
+<rect x="582" y="238" width="36" height="36" rx="7" fill="#f4f1ea"/>
+<text x="600" y="265" fill="#e0661b" font-size="24" font-weight="700" text-anchor="middle">5</text>
+</g>
+<!-- card shielder (lower left) -->
+<g>
+<ellipse cx="470" cy="532" rx="22" ry="8" fill="#000" opacity=".35"/>
+<rect x="458" y="490" width="26" height="40" rx="6" fill="#2b2f3a"/><circle cx="471" cy="482" r="8" fill="#e9c7a4"/>
+<rect x="486" y="486" width="30" height="44" rx="4" fill="#f4f1ea" stroke="#c62839" stroke-width="2"/><path d="M501 498 l7 10 -7 10 -7 -10z" fill="#c62839"/>
+</g>
+<!-- roulette roller (upper left) with telegraph -->
+<path d="M420 350 L560 420" stroke="#ff4d4d" stroke-width="10" stroke-opacity=".35" stroke-linecap="round"/>
+<g>
+<ellipse cx="420" cy="368" rx="22" ry="8" fill="#000" opacity=".35"/>
+<circle cx="420" cy="345" r="20" fill="#1b1e27" stroke="#d9b14a" stroke-width="4"/>
+<g stroke="#d9b14a" stroke-width="2"><line x1="400" y1="345" x2="440" y2="345"/><line x1="420" y1="325" x2="420" y2="365"/><line x1="406" y1="331" x2="434" y2="359"/><line x1="434" y1="331" x2="406" y2="359"/></g>
+</g>
+
+<!-- player -->
+<g>
+<g opacity=".45">
+<rect x="588" y="398" width="24" height="40" rx="8" fill="#3a2f4a" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="600" cy="388" r="10" fill="#f0c9a0" stroke="#ffffff" stroke-width="1.5"/>
+</g>
+<line x1="612" y1="424" x2="650" y2="404" stroke="#8a5a32" stroke-width="5" stroke-linecap="round"/>
+<rect x="642" y="386" width="26" height="26" rx="5" fill="#f4f1ea" stroke="#ffd34d" stroke-width="2"/>
+<circle cx="649" cy="393" r="2.6" fill="#101218"/><circle cx="655" cy="399" r="2.6" fill="#101218"/><circle cx="661" cy="405" r="2.6" fill="#101218"/>
+</g>
+
+<!-- HUD: top-left wave -->
+<text x="30" y="46" class="w" font-size="24" font-weight="700">WAVE 4 / 7</text>
+<text x="30" y="72" class="g" font-size="15">남은 적 9</text>
+<!-- HUD: lamps (램프 색 = 역할: 광역 공격 금색 · 제어 보라 · 방어·버프 연두) -->
+<rect x="450" y="14" width="300" height="86" rx="14" fill="#1b1e27" stroke="#333846"/>
+<circle cx="500" cy="40" r="13" fill="#3a3d47" stroke="#d9a400" stroke-width="2.5" stroke-opacity=".7"/>
+<circle cx="600" cy="40" r="13" fill="#3a3d47" stroke="#8e5bd6" stroke-width="2.5" stroke-opacity=".7"/>
+<circle cx="700" cy="40" r="13" fill="#8cc63f" filter="url(#glow)"/>
+<g class="g" font-size="12" font-weight="700" text-anchor="middle"><text x="500" y="70">1·6</text><text x="600" y="70">2·5</text><text x="700" y="70" fill="#f2f2f2">3·4</text></g>
+<g class="g" font-size="11" text-anchor="middle"><text x="500" y="88">연쇄 폭발</text><text x="600" y="88">벽꽝</text><text x="700" y="88" fill="#f2f2f2">감전 보호막</text></g>
+<!-- HUD: bottom-left hp/chips -->
+<text x="30" y="650" class="g" font-size="13">HP</text>
+<rect x="30" y="658" width="260" height="14" rx="7" fill="#2a2e3a"/><rect x="30" y="658" width="187" height="14" rx="7" fill="#ec4647"/>
+<text x="298" y="670" class="w" font-size="13">72 / 100</text>
+<circle cx="40" cy="696" r="9" fill="#b8323c" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/><text x="56" y="701" class="w" font-size="15" font-weight="700">128</text>
+<!-- HUD: bottom-right cheer -->
+<text x="1170" y="650" class="g" font-size="13" text-anchor="end">관중 환호 70%</text>
+<rect x="910" y="658" width="260" height="14" rx="7" fill="#2a2e3a"/><rect x="910" y="658" width="182" height="14" rx="7" fill="#f5c542"/>
+<!-- dash ring hint -->
+<ellipse cx="600" cy="440" rx="118" ry="70" fill="none" stroke="#37d3ff" stroke-opacity=".35" stroke-width="2"/>
+
+<!-- callouts -->
+<g font-size="14">
+<path class="lead" d="M552 486 L470 600"/>
+<text x="300" y="618" class="w" font-weight="700">발밑 십자 전개도</text>
+<text x="300" y="636" class="g" font-size="13">가운데 = 방금 친 면(3) · 네 칸 = 그 방향으로 치면 나올 면</text><text x="300" y="653" class="g" font-size="13">숫자 옆 아이콘 = 면 효과 (색으로 구분이 어려워도 모양으로 읽힘)</text>
+<path class="lead" d="M706 452 L860 560"/>
+<text x="866" y="566" class="w" font-weight="700">금색 칸 = 지금 치면 조합 완성</text>
+<text x="866" y="584" class="g" font-size="13">두 번 전 1 + 6 → 세븐 브레이크 '연쇄 폭발'</text>
+<text x="866" y="600" class="g" font-size="13">표식(1) 걸린 경비원 2명이 함께 폭발</text>
+<path class="lead" d="M620 258 L760 236"/>
+<text x="766" y="232" class="w" font-weight="700">머리 숫자 5 = ↑ 칸의 면</text>
+<text x="766" y="250" class="g" font-size="13">↑로 치면 일격</text>
+<path class="lead" d="M750 50 L800 50"/>
+<text x="806" y="46" class="w" font-weight="700">조합 램프</text>
+<text x="806" y="64" class="g" font-size="13">칸마다 짝 + 효과 1개 · 색 = 역할</text><text x="806" y="81" class="g" font-size="13">켜진 짝(3·4)은 잭팟 전까지 다시 안 터짐</text><text x="806" y="98" class="g" font-size="13">셋 다 켜면 잭팟 → 8초 잠금 뒤 새 조합</text>
+<path class="lead" d="M398 338 L250 300"/>
+<text x="40" y="282" class="w" font-weight="700">붉은 선 = 돌진 예고</text>
+<text x="40" y="300" class="g" font-size="13">4 방패 보호막으로 받으면 기절</text>
+<text x="40" y="318" class="g" font-size="13">(지금 4는 바닥면이라 두 번 굴려야 나옴)</text>
+<path class="lead" d="M470 512 L250 540"/>
+<text x="40" y="534" class="w" font-weight="700">카드 방패병</text>
+<text x="40" y="552" class="g" font-size="13">5 강타로 가드 파괴</text>
+</g>
+<text x="1170" y="124" class="g" font-size="12" text-anchor="end">개념 목업 · 실제 게임 화면 아님</text>
+</svg></body></html>

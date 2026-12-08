@@ -12,6 +12,15 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
+# UI Builder · IDE가 자동으로 만드는 UXML 스키마
+/UIElementsSchema/
+
+# JetBrains Rider 개인 설정
+.idea/
+
+# Blender 자동 백업
+*.blend1
+
 # MemoryCaptures can get excessive in size.
 # They also could contain extremely sensitive data
 /[Mm]emoryCaptures/

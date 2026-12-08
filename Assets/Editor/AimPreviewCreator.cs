@@ -8,7 +8,7 @@ using UnityEngine;
 static class AimPreviewCreator
 {
     const string ShaderName = "DiceHammer/AimFan";
-    const string MaterialFolder = "Assets/Assets/Material";
+    const string MaterialFolder = "Assets/Art/Material";
     const string MaterialPath = MaterialFolder + "/Mat_AimFan.mat";
 
     [MenuItem("GameObject/Dice Hammer/Aim Preview (공격 범위)", false, 10)]

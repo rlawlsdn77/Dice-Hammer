@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#ffffff;font-family:'Malgun Gothic',system-ui,sans-serif}
+.t{fill:#191919}.s{fill:#666666}
+.panel{fill:#f6f6f4;stroke:#e2e2de}
+.node{fill:#ffffff;stroke:#c2c2c2;stroke-width:1.5}
+.hot{fill:#191919}
+.arrow{stroke:#9c9c9c;stroke-width:2;fill:none;marker-end:url(#ah)}
+</style></head><body>
+<svg width="1200" height="540" viewBox="0 0 1200 540" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9c9c9c"/></marker></defs>
+<text x="30" y="38" class="t" font-size="22" font-weight="700">코어 루프</text>
+<text x="30" y="62" class="s" font-size="14">타격 루프가 웨이브를 이루고, 웨이브 7개가 한 판을 이룬다</text>
+
+<!-- Panel A : strike loop -->
+<rect class="panel" x="30" y="84" width="420" height="430" rx="16"/>
+<text x="50" y="116" class="t" font-size="18" font-weight="700">① 타격</text><text x="122" y="116" class="s" font-size="14">0.3~0.6초</text>
+<circle cx="240" cy="310" r="130" fill="none" stroke="#d6d6d2" stroke-width="2"/>
+<g fill="#9c9c9c">
+<path d="M0 -6 L10 0 L0 6z" transform="translate(316.4,204.8) rotate(36)"/>
+<path d="M0 -6 L10 0 L0 6z" transform="translate(363.6,350.2) rotate(108)"/>
+<path d="M0 -6 L10 0 L0 6z" transform="translate(240,440) rotate(180)"/>
+<path d="M0 -6 L10 0 L0 6z" transform="translate(116.4,350.2) rotate(252)"/>
+<path d="M0 -6 L10 0 L0 6z" transform="translate(163.6,204.8) rotate(324)"/>
+</g>
+<g font-size="15" text-anchor="middle">
+<rect class="node" x="185" y="160" width="110" height="40" rx="10"/><text x="240" y="186" class="t">십자 읽기</text>
+<rect class="node" x="308.6" y="249.8" width="110" height="40" rx="10"/><text x="363.6" y="275.8" class="t">자리 잡기</text>
+<rect class="hot" x="261.4" y="395.2" width="110" height="40" rx="10"/><text x="316.4" y="421.2" fill="#ffffff" font-weight="700">↑↓←→ 스윙</text>
+<rect class="node" x="108.6" y="395.2" width="110" height="40" rx="10"/><text x="163.6" y="421.2" class="t">면 효과</text>
+<rect class="node" x="61.4" y="249.8" width="110" height="40" rx="10"/><text x="116.4" y="275.8" class="t">십자 갱신</text>
+</g>
+<text x="240" y="306" class="t" font-size="14" text-anchor="middle" font-weight="700">두 번 전 면과 짝인 면</text>
+<text x="240" y="326" class="t" font-size="14" text-anchor="middle" font-weight="700">= 조합 (금색 칸)</text>
+<text x="240" y="346" class="s" font-size="12" text-anchor="middle">(짝의 램프가 꺼져 있을 때)</text>
+<text x="240" y="490" class="s" font-size="13" text-anchor="middle">고민: 어느 방향 · 조합을 낼까 · 헛스윙 셋업</text>
+
+<!-- Panel B : wave -->
+<rect class="panel" x="490" y="84" width="330" height="430" rx="16"/>
+<text x="510" y="116" class="t" font-size="18" font-weight="700">② 웨이브</text><text x="598" y="116" class="s" font-size="14">1:20~2:10</text>
+<g font-size="15" text-anchor="middle">
+<rect class="node" x="545" y="150" width="220" height="44" rx="10"/><text x="655" y="178" class="t">스폰 예고 (붉은 칩 원)</text>
+<rect class="hot" x="545" y="230" width="220" height="56" rx="10"/><text x="655" y="254" fill="#ffffff" font-weight="700">전투</text><text x="655" y="274" fill="#ffffff" font-size="12">① 타격을 반복</text>
+<rect class="node" x="545" y="322" width="220" height="44" rx="10"/><text x="655" y="350" class="t">클리어 · 칩 정산</text>
+<rect class="node" x="545" y="402" width="220" height="44" rx="10"/><text x="655" y="430" class="t">각인소 (칩으로 각인)</text>
+</g>
+<path class="arrow" d="M655 194 L655 226"/><path class="arrow" d="M655 286 L655 318"/><path class="arrow" d="M655 366 L655 398"/>
+<text x="655" y="490" class="s" font-size="13" text-anchor="middle">고민: 어떤 적부터 · 램프를 어디서 켤까</text>
+
+<!-- Panel C : run -->
+<rect class="panel" x="860" y="84" width="310" height="430" rx="16"/>
+<text x="880" y="116" class="t" font-size="18" font-weight="700">③ 판</text><text x="934" y="116" class="s" font-size="14">12~15분</text>
+<g font-size="15" text-anchor="middle">
+<rect class="node" x="905" y="150" width="220" height="56" rx="10"/><text x="1015" y="174" class="t">1~6웨이브</text><text x="1015" y="194" class="s" font-size="12">② 웨이브 × 6 · 각인소 6회</text>
+<rect class="hot" x="905" y="246" width="220" height="56" rx="10"/><text x="1015" y="270" fill="#ffffff" font-weight="700">7웨이브 보스 '딜러'</text><text x="1015" y="290" fill="#ffffff" font-size="12">던진 주사위 = 패턴 + 약점</text>
+<rect class="node" x="905" y="342" width="220" height="56" rx="10"/><text x="1015" y="366" class="t">결과</text><text x="1015" y="386" class="s" font-size="12">클리어 → 빚 탕감 · 사망 → 빚 ×2</text>
+</g>
+<path class="arrow" d="M1015 206 L1015 242"/><path class="arrow" d="M1015 302 L1015 338"/>
+<path class="arrow" d="M905 370 C 880 370, 880 178, 901 178"/>
+<text x="1015" y="490" class="s" font-size="13" text-anchor="middle">고민: 어떤 면 · 조합 효과를 키울까</text>
+
+<path class="arrow" d="M450 299 L486 299"/><path class="arrow" d="M820 299 L856 299"/>
+</svg></body></html>

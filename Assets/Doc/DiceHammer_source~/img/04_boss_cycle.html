@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#ffffff;font-family:'Malgun Gothic',system-ui,sans-serif}
+.t{fill:#191919}.s{fill:#666666}
+.node{fill:#ffffff;stroke:#c2c2c2;stroke-width:1.5}
+.hot{fill:#191919}
+.arrow{stroke:#9c9c9c;stroke-width:2;fill:none;marker-end:url(#ah)}
+.panel{fill:#f6f6f4;stroke:#e2e2de}
+</style></head><body>
+<svg id="root" width="1200" height="600" viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9c9c9c"/></marker></defs>
+<text x="30" y="38" class="t" font-size="22" font-weight="700">보스 '딜러' 사이클</text>
+<text x="30" y="62" class="s" font-size="14">던진 주사위의 윗면 숫자 = 다음 패턴 + 약점 면 · 합이 7인 짝은 같은 패턴, 숫자가 크면 강함</text>
+<rect class="panel" x="30" y="86" width="500" height="490" rx="16"/>
+<g font-size="15" text-anchor="middle">
+<rect class="node" x="205" y="120" width="150" height="56" rx="10"/><text x="280" y="144" class="t" font-weight="700">주사위 던지기</text><text x="280" y="164" class="s" font-size="12">0.8초, 굴러서 멈춤</text>
+<rect class="hot" x="355" y="302" width="150" height="56" rx="10"/><text x="430" y="326" fill="#ffffff" font-weight="700">숫자 표시</text><text x="430" y="346" fill="#ffffff" font-size="12">1.5초 · 약점 시작</text>
+<rect class="node" x="205" y="484" width="150" height="56" rx="10"/><text x="280" y="508" class="t" font-weight="700">패턴 실행</text><text x="280" y="528" class="s" font-size="12">숫자의 패턴</text>
+<rect class="node" x="55" y="302" width="150" height="56" rx="10"/><text x="130" y="326" class="t" font-weight="700">빈틈</text><text x="130" y="346" class="s" font-size="12">2초 (2페이즈 1.5초)</text>
+</g>
+<path class="arrow" d="M355 160 C 420 180, 440 240, 434 298"/>
+<path class="arrow" d="M434 362 C 440 420, 420 480, 359 504"/>
+<path class="arrow" d="M205 504 C 140 480, 120 420, 126 362"/>
+<path class="arrow" d="M126 298 C 120 240, 140 180, 201 160"/>
+<rect x="190" y="372" width="180" height="84" rx="12" fill="#ffffff" stroke="#ffd34d" stroke-width="2"/>
+<text x="280" y="398" class="t" font-size="14" text-anchor="middle" font-weight="700">약점 면으로 치면</text>
+<text x="280" y="420" class="t" font-size="14" text-anchor="middle" font-weight="700">피해 ×3 + 패턴 중단</text>
+<text x="280" y="442" class="s" font-size="12" text-anchor="middle">+ 경직 2초 (숫자 표시부터)</text>
+</svg>
+<script>
+const NS='http://www.w3.org/2000/svg', root=document.getElementById('root');
+function el(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;root.appendChild(e);return e;}
+const PIPS={1:[[28,28]],2:[[14,14],[42,42]],3:[[14,14],[28,28],[42,42]],4:[[14,14],[42,14],[14,42],[42,42]],5:[[14,14],[42,14],[28,28],[14,42],[42,42]],6:[[14,14],[14,28],[14,42],[42,14],[42,28],[42,42]]};
+const COLOR={1:'#e8608a',6:'#c62839',2:'#f5a524',5:'#e0661b',3:'#4cb3f0',4:'#2f5fd0'};
+function die(x,y,v){el('rect',{x,y,width:56,height:56,rx:10,fill:'#ffffff',stroke:COLOR[v],'stroke-width':4});PIPS[v].forEach(([a,b])=>el('circle',{cx:x+a,cy:y+b,r:5,fill:'#191919'}));}
+const ROWS=[
+ {lo:1,hi:6,name:'칩 폭격',code:'ChipBarrage',a:'1 → 붉은 원 3개',b:'6 → 붉은 원 18개',c:'떨어진 칩 더미는 5초간 남아 벽꽝 재료'},
+ {lo:2,hi:5,name:'카드 투척',code:'CardThrow',a:'2 → 부채꼴 9장 × 2회',b:'5 → 부채꼴 9장 × 5회',c:'장당 8 피해, 간격 0.5초'},
+ {lo:3,hi:4,name:'룰렛 소환',code:'RouletteSummon',a:'3 → 룰렛 굴리개 3명',b:'4 → 굴리개 4명 + 딜러 돌진',c:'딜러 돌진도 4 방패로 받으면 2초 기절'},
+];
+ROWS.forEach((r,i)=>{
+ const y=92+i*120;
+ el('rect',{x:560,y,width:610,height:108,rx:14,fill:'#f6f6f4',stroke:'#e2e2de'});
+ die(580,y+26,r.lo); die(648,y+26,r.hi);
+ el('text',{x:730,y:y+32,class:'t','font-size':18,'font-weight':700},r.name);
+ el('text',{x:730+r.name.length*19+8,y:y+32,class:'s','font-size':12},r.code);
+ el('text',{x:730,y:y+58,class:'t','font-size':14},r.a+'   ·   '+r.b);
+ el('text',{x:730,y:y+84,class:'s','font-size':13},r.c);
+});
+el('rect',{x:560,y:456,width:610,height:120,rx:14,fill:'#191919'});
+el('text',{x:584,y:490,'font-size':17,'font-weight':700,fill:'#ffffff'},'2페이즈 (체력 50%)');
+el('text',{x:584,y:518,'font-size':14,fill:'#efefef'},'주사위 2개 → 패턴 2개를 동시에, 약점도 2면');
+el('text',{x:584,y:542,'font-size':14,fill:'#efefef'},'합이 7이면 큰 숫자 패턴 하나 + 세븐 찬스 (조합 효과 피해 ×2)');
+el('text',{x:584,y:564,'font-size':13,fill:'#9c9c9c'},'같은 숫자가 두 개면 패턴 하나');
+</script>
+</body></html>

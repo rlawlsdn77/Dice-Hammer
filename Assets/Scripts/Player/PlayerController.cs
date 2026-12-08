@@ -11,7 +11,7 @@ public class PlayerController : MonoBehaviour
     private InputAction moveAction;
     private InputAction rollAction;
 
-    private float Cooldown = 0;
+    private float swingElapsedTime = 0f;   // 마지막 스윙 뒤 지난 시간. baseSwingDuration보다 커야 다음 스윙
 
     // 바라보는 방향 = 마지막 이동 방향 (휘두르는 방향, 공격 범위 부채꼴 방향)
     public Vector3 Facing { get; private set; } = Vector3.forward;
@@ -22,7 +22,7 @@ public class PlayerController : MonoBehaviour
         rollAction = InputSystem.actions.FindAction("Roll");
 
         // 인스펙터에서 연결 안 했으면 같은 오브젝트에서 찾고, 없으면 추가
-        if (playerDice == null && !TryGetComponent(out playerDice))
+        if (playerDice == null && TryGetComponent(out playerDice) == false)
             playerDice = gameObject.AddComponent<PlayerDice>();
     }
 
@@ -36,11 +36,11 @@ public class PlayerController : MonoBehaviour
         if (move.sqrMagnitude > 0.01f)
             Facing = move.normalized;
 
-        Cooldown += Time.deltaTime;
+        swingElapsedTime += Time.deltaTime;
 
-        if (rollAction.WasPressedThisFrame() && Cooldown > swingConfig.baseSwingDuration)
+        if (rollAction.WasPressedThisFrame() && swingElapsedTime > swingConfig.baseSwingDuration)
         {
-            Cooldown = 0;
+            swingElapsedTime = 0f;
 
             // InputSystem 출력값을 Int형으로 변환 후 Roll() 매개변수에 입력
             // 위 (0,1) 아래 (0, -1) 오른쪽 (1, 0) 왼쪽 (-1, 0)
