@@ -9,14 +9,9 @@ public class PlayerController : MonoBehaviour
     public PlayerDice playerDice;
 
     private InputAction moveAction;
+    private InputAction rollAction;
 
-    // 방향키 4개를 각각 버튼 액션으로 읽는다 (한 번 누름 = 한 번 굴림, 다른 키를 누른 채 눌러도 잡힘)
-    private InputAction[] rollActions;
-    private static readonly Vector2Int[] RollDirections =
-        { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
-
-    // 마지막 굴림 뒤 지난 시간. 스윙(PlayerSwing)이 생기기 전까지 스윙 시간을 굴림 간격으로 쓴다
-    private float timeSinceRoll = float.MaxValue;
+    private float Cooldown = 0;
 
     // 바라보는 방향 = 마지막 이동 방향 (휘두르는 방향, 공격 범위 부채꼴 방향)
     public Vector3 Facing { get; private set; } = Vector3.forward;
@@ -24,16 +19,10 @@ public class PlayerController : MonoBehaviour
     private void Awake()
     {
         moveAction = InputSystem.actions.FindAction("Move");
-        rollActions = new[]
-        {
-            InputSystem.actions.FindAction("RollUp"),
-            InputSystem.actions.FindAction("RollRight"),
-            InputSystem.actions.FindAction("RollDown"),
-            InputSystem.actions.FindAction("RollLeft"),
-        };
+        rollAction = InputSystem.actions.FindAction("Roll");
 
         // 인스펙터에서 연결 안 했으면 같은 오브젝트에서 찾고, 없으면 추가
-        if (playerDice == null && TryGetComponent(out playerDice) == false)
+        if (playerDice == null && !TryGetComponent(out playerDice))
             playerDice = gameObject.AddComponent<PlayerDice>();
     }
 
@@ -47,18 +36,16 @@ public class PlayerController : MonoBehaviour
         if (move.sqrMagnitude > 0.01f)
             Facing = move.normalized;
 
-        timeSinceRoll += Time.deltaTime;
-        if (timeSinceRoll < swingConfig.baseSwingDuration)
-            return;
+        Cooldown += Time.deltaTime;
 
-        for (int i = 0; i < rollActions.Length; i++)
+        if (rollAction.WasPressedThisFrame() && Cooldown > swingConfig.baseSwingDuration)
         {
-            if (rollActions[i].WasPressedThisFrame())
-            {
-                timeSinceRoll = 0f;
-                playerDice.Roll(RollDirections[i]);
-                break;
-            }
+            Cooldown = 0;
+
+            // InputSystem 출력값을 Int형으로 변환 후 Roll() 매개변수에 입력
+            // 위 (0,1) 아래 (0, -1) 오른쪽 (1, 0) 왼쪽 (-1, 0)
+            Vector2Int rollDir = Vector2Int.RoundToInt(rollAction.ReadValue<Vector2>());
+            playerDice.Roll(rollDir);
         }
     }
 }

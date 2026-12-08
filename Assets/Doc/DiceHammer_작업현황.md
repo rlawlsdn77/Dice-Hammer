@@ -35,7 +35,7 @@
 | `Scripts/Player/Dice.cs` | `DiceFaces`(가운데 · 오른쪽 · 위 3면만 저장, 반대 면 = 7 − 면) + `Dice.Roll(faces, dir)` 순수 함수 + 시작 면 `Dice.Start`(1 · 오른쪽 3 · 위 5) | `Dice` · `DiceFaces` (3-3) | ✅ 굴림 규칙 · 시작 면 기획서와 같음 (단위 테스트). `ShuffleTo`(차지)는 아직 없음 |
 | `Scripts/Player/PlayerDice.cs` | 주사위 상태 보관(`Dice.Start`에서 시작), `Roll(dir)`에서 굴리고 `OnRolled` 이벤트 발생 | `PlayerDice` (3-3, 5) | ✅ 표시 코드는 `CrossNetView`로 옮김 |
 | `Scripts/Player/CrossNetView.cs` | `OnRolled`를 구독해서 발밑 다섯 칸(TMP)에 숫자 표시. 켜질 때 시작 면을 한 번 그림 | `CrossNetView` (3-3) | 🟡 숫자만. 짝 색 · 아이콘 · 금색/은색 칸 · 튀어오름 · 그리는 순서 없음 |
-| `Scripts/Player/PlayerController.cs` | WASD 이동(CharacterController, `PlayerConfig.moveSpeed`), 방향키 4개를 각각 버튼 액션으로 읽어 굴림, 굴림 간격 = `SwingConfig.baseSwingDuration`(0.32초), `Facing`(마지막 이동 방향) | `PlayerController` (3-1, 3-2) | 🟡 월드 축 기준 이동, 중력 없음. 스윙은 아직 없음 (굴림 간격만 스윙 시간으로) |
+| `Scripts/Player/PlayerController.cs` | WASD 이동(CharacterController, `PlayerConfig.moveSpeed`), 방향키 `Roll`(2D Vector) 값을 `Vector2Int`로 바꿔 굴림, 굴림 쿨다운 = `SwingConfig.baseSwingDuration`(0.32초), `Facing`(마지막 이동 방향) | `PlayerController` (3-1, 3-2) | 🟡 월드 축 기준 이동, 중력 없음. 스윙은 아직 없음 (굴림 간격만 스윙 시간으로) |
 | `Scripts/Player/AimPreview.cs` | 바닥 부채꼴 Quad를 발밑에 두고 `Facing` 방향으로 돌림. 사거리 · 각도는 `player.swingConfig`(`hitRange` 2.2 · `hitAngle` 90)에서 읽어 Quad 크기 · 셰이더에 넘김 | `AimPreview` (3-4) | 🟡 적 감지(진한 금색), 자동 조준 없음 |
 | `Scripts/SO/PlayerConfig.cs` + `PlayerConfig.asset` | 체력 · 피격 무적 · 이동 · 대시 · 카메라 · 십자 크기 수치 (기획서 값) | `PlayerConfig` (4-1, 5) | ✅ 데이터만. 대시 · 카메라 · 체력은 아직 쓰는 코드 없음 (`PlayerStat`을 대체) |
 | `Scripts/SO/SwingConfig.cs` + `SwingConfig.asset` | 판정 · 스윙 시간 · 입력 버퍼 · 자동 조준 · 차지 · 환호 스윙 수치 (기획서 값) | `SwingConfig` (4-1, 5) | ✅ 데이터만. 지금 쓰는 값은 `hitRange` · `hitAngle` · `baseSwingDuration` |
@@ -72,7 +72,7 @@
 | `Assets/Fonts/` | `NotoSansKR-Regular.otf` + `NotoSansKR-Regular SDF.asset`(동적 아틀라스). TMP 기본 폰트로 지정됨 |
 | `Assets/TextMesh Pro/` | TMP Essential Resources |
 | `Assets/Assets/psx-casino-kit-demo/` | 임시 카지노 에셋. **Godot용 애드온**(`.gd` · `.tscn` · `.import`)이라 Unity에서는 PNG 텍스처만 쓸 수 있음. 지금 씬에서 쓰지 않음 |
-| `InputSystem_Actions` | `Player` 맵: `Move`(WASD · 게임패드 스틱), `RollUp` · `RollRight` · `RollDown` · `RollLeft`(방향키 하나씩, Button 타입). 템플릿 기본 액션 `Look` · `Attack` · `Interact` · `Crouch` · `Jump`(Space) · `Previous` · `Next` · `Sprint`(Left Shift)가 그대로 남아 있음 |
+| `InputSystem_Actions` | `Player` 맵: `Move`(WASD · 게임패드 스틱), `Roll`(방향키 2D Vector 합성, Value 타입). 템플릿 기본 액션 `Look` · `Attack` · `Interact` · `Crouch` · `Jump`(Space) · `Previous` · `Next` · `Sprint`(Left Shift)가 그대로 남아 있음 |
 | URP 렌더러 (`PC_Renderer`) | Renderer Feature는 SSAO 하나뿐. Render Objects 없음 |
 | 레이어 · 태그 | 기본값 그대로 (추가한 레이어 · 태그 없음) |
 | 패키지 | URP 17.3 · Input System 1.19 · uGUI 2.0(TMP 포함) · Test Framework 1.6 · ProBuilder 6.0.9 · AI Navigation · Timeline · Visual Scripting · HierarchyDecorator(GitHub) · **Entities 1.4.8 · Entities Graphics 1.4.21 · Unity Physics 1.4.7 (설치만 되어 있고 코드에서 안 씀)** |
@@ -108,9 +108,9 @@
 | 8 | `Dice`에 `ShuffleTo`(차지 스윙 십자 섞기)가 없음 | 기획서 3-3 코드 | 차지 스윙 작업 때 추가 (테스트 함께) |
 | 15 | 중력 없음 (Y 이동 없음) | — | 아레나가 평면이면 그대로 둬도 됨. 높이 차이가 생기면 추가 |
 | 16 | 입력 템플릿 액션 `Jump`(Space) · `Sprint`(Left Shift) 등이 남아 있음 | `Space` = 대시, `Shift` + 방향키 = 차지 (3-1) | 대시 · 차지 작업 때 액션 정리 (`Dash` · `Charge`) |
-| 17 | 방향키를 같은 프레임에 둘 이상 누르면 위 → 오른쪽 → 아래 → 왼쪽 순서로 하나만 처리 | 동시에 누르면 나중에 누른 키 우선 (3-1) | 다른 프레임에 누르면 이미 나중 키가 처리됨. 같은 프레임 순서까지 필요하면 `PlayerSwing` 입력 버퍼에서 처리 |
+| 11 | `Roll`이 2D Vector 합성(Value)이라 방향키를 누른 채 다른 방향키를 누르면 굴림이 안 됨, 동시 입력 시 `(1, 1)` 같은 대각선 값 | 동시에 누르면 나중에 누른 키 우선 (3-1) | `PlayerSwing` 입력 버퍼 작업 때 다시 결정 (2026-12-08에 버튼 4개로 나눴다가 `Roll` 하나로 되돌림) |
 
-## 3-2. 해결됨 (2026-12-08, 아직 커밋 전)
+## 3-2. 해결됨 (2026-12-08, `b8df92f`)
 
 > 확인한 것: 배치 모드 컴파일 오류 없음, `DiceTests` 4개 통과. 아직 확인 안 한 것: 에디터에서 씬을 열어 컴포넌트 연결 · 십자 크기 · 부채꼴 색을 눈으로 보고, 플레이해서 방향키 굴림 확인.
 
@@ -120,9 +120,7 @@
 | 5 | 적 기본 클래스가 `Monster` | `Monster.cs` → `Enemy.cs` (`.meta` GUID 유지라 씬 캡슐 5개 연결 그대로) |
 | 6 | `PlayerDice`가 TMP 텍스트를 직접 갱신, 첫 굴림 전 `C·U·R·D·L` 글자 표시 | `CrossNetView` 추가(`OnRolled` 구독, 켜질 때 시작 면 표시), 씬 `DiceUI`에 붙이고 TMP 5개 연결 |
 | 7 | `PlayerStat` 하나 (체력 300/500 · 속도 10 · 쿨다운 1) | `PlayerConfig` · `SwingConfig` (기획서 값). `PlayerStat.cs/.asset`은 `PlayerConfig`로 이름 변경(GUID 유지). 이동 속도 10 → 6, 굴림 간격 1초 → 0.32초 |
-| 9 | `!TryGetComponent(...)` | `TryGetComponent(...) == false` |
 | 10 | 단위 테스트 없음 | `DiceHammer.asmdef` + `Tests/EditMode` 테스트 4개 |
-| 11 | `Roll`이 2D Vector 합성(Value)이라 방향키를 누른 채 다른 방향키를 누르면 굴림이 안 됨, 동시 입력 시 `(1, 1)` | `RollUp` · `RollRight` · `RollDown` · `RollLeft` 버튼 액션 4개로 나누고 키마다 눌림을 읽음 |
 | 12 | 십자 칸 1.5m, 전체 약 4.7m | `DiceUI` 배율 0.533 → 칸 0.8m, 가운데 칸을 발밑 정중앙으로 |
 | 13 | `Mat_AimFan` 파란색, 채움 알파 0.78 | 셰이더 기본값(노란색 · 0.25)으로 |
 | 14 | 플레이어 CapsuleCollider 중복, `DiceQuad` 5개 MeshCollider | 6개 모두 제거 |
@@ -238,4 +236,5 @@
 | 2026-12-07 | `36508e4` | 스크립트를 `Player/` · `SO/` · `Monster/` 폴더로 분리, `Monster.cs` · `PoolManager.cs`(빈 템플릿) 추가. 씬에 `Monster_Ex`(캡슐 5개 + `Monster.cs`) · `Monster_Pool`(빈 오브젝트) 추가, 빈 `Boss` 오브젝트 삭제. NotoSansKR 폰트 에셋 갱신 |
 | 2026-12-08 | — | 작업현황 문서 검수: 커밋별 실제 변경 · 현재 씬 · 에셋 · 설정 기준으로 다시 작성 |
 | 2026-12-08 | — | 결정 사항(5-1) 반영. 기획서 수정: 용어표 코드명, 3-3 코드 예시(`Dice` · `DiceFaces`), 십자 그리는 방식, 5절 폴더 · 스크립트 · enum (`JudgeDie` · `RollDirection` · `EnemyBase` · `_Project` 삭제) |
-| 2026-12-08 | — | 정리 작업(3-2 해결됨): 시작 면, `CrossNetView` 분리, `PlayerConfig` · `SwingConfig`, `Monster` → `Enemy`, 방향키 버튼 액션 4개, 씬 콜라이더 6개 제거, 십자 칸 0.8m, 부채꼴 노란색, asmdef + 주사위 단위 테스트 |
+| 2026-12-08 | `b8df92f` | 정리 작업(3-2 해결됨): 시작 면, `CrossNetView` 분리, `PlayerConfig` · `SwingConfig`, `Monster` → `Enemy`, 방향키 버튼 액션 4개, 씬 콜라이더 6개 제거, 십자 칸 0.8m, 부채꼴 노란색, asmdef + 주사위 단위 테스트 |
+| 2026-12-08 | — | `PlayerController` 굴림 입력을 `Roll`(2D Vector) 하나로 되돌림 (버튼 액션 4개 취소). 이동 속도 · 쿨다운은 `PlayerConfig.moveSpeed` · `SwingConfig.baseSwingDuration`에서 읽음 |
