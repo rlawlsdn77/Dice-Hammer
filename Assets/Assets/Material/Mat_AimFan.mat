@@ -25,12 +25,12 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Angle: 130
-    - _EdgeAlpha: 0.746
-    - _EdgeWidth: 0.001
-    - _FillAlpha: 0.78
-    - _Softness: 0.001
+    - _Angle: 90
+    - _EdgeAlpha: 0.9
+    - _EdgeWidth: 0.035
+    - _FillAlpha: 0.25
+    - _Softness: 0.01
     m_Colors:
-    - _Color: {r: 0, g: 0.18437958, b: 1, a: 1}
+    - _Color: {r: 1, g: 0.85, b: 0.2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

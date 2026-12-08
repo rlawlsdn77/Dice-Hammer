@@ -165,7 +165,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Monster
+  m_EditorClassIdentifier: DiceHammer::Enemy
 --- !u!136 &59972012
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -257,7 +257,6 @@ GameObject:
   - component: {fileID: 88670350}
   - component: {fileID: 88670353}
   - component: {fileID: 88670352}
-  - component: {fileID: 88670351}
   m_Layer: 0
   m_Name: DiceQuad (4)
   m_TagString: Untagged
@@ -281,28 +280,6 @@ Transform:
   - {fileID: 519075029}
   m_Father: {fileID: 286830667}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: -45}
---- !u!64 &88670351
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 88670349}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &88670352
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -733,7 +710,6 @@ GameObject:
   - component: {fileID: 177737930}
   - component: {fileID: 177737933}
   - component: {fileID: 177737932}
-  - component: {fileID: 177737931}
   m_Layer: 0
   m_Name: DiceQuad (1)
   m_TagString: Untagged
@@ -757,28 +733,6 @@ Transform:
   - {fileID: 407555527}
   m_Father: {fileID: 286830667}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: -45}
---- !u!64 &177737931
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 177737929}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &177737932
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -878,6 +832,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 286830667}
+  - component: {fileID: 286830668}
   m_Layer: 0
   m_Name: DiceUI
   m_TagString: Untagged
@@ -885,6 +840,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &286830668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 286830666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad7a34dc401145b5ad52533fb3a8881d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: DiceHammer::CrossNetView
+  playerDice: {fileID: 1352106702}
+  centerText: {fileID: 1480892831}
+  upText: {fileID: 159084219}
+  rightText: {fileID: 407555525}
+  downText: {fileID: 96156378}
+  leftText: {fileID: 519075027}
 --- !u!4 &286830667
 Transform:
   m_ObjectHideFlags: 0
@@ -894,8 +867,8 @@ Transform:
   m_GameObject: {fileID: 286830666}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.38268274, z: -0, w: 0.9238798}
-  m_LocalPosition: {x: -1.6184165, y: -1.084, z: 0.03499806}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -0.85232, y: -1.084, z: 0.00754}
+  m_LocalScale: {x: 0.53333, y: 0.53333, z: 0.53333}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1190320173}
@@ -1053,7 +1026,6 @@ GameObject:
   - component: {fileID: 347131419}
   - component: {fileID: 347131422}
   - component: {fileID: 347131421}
-  - component: {fileID: 347131420}
   m_Layer: 0
   m_Name: DiceQuad (3)
   m_TagString: Untagged
@@ -1077,28 +1049,6 @@ Transform:
   - {fileID: 96156380}
   m_Father: {fileID: 286830667}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: -45}
---- !u!64 &347131420
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 347131418}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &347131421
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2572,7 +2522,6 @@ GameObject:
   - component: {fileID: 1157319281}
   - component: {fileID: 1157319284}
   - component: {fileID: 1157319283}
-  - component: {fileID: 1157319282}
   m_Layer: 0
   m_Name: DiceQuad (2)
   m_TagString: Untagged
@@ -2596,28 +2545,6 @@ Transform:
   - {fileID: 159084221}
   m_Father: {fileID: 286830667}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: -45}
---- !u!64 &1157319282
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1157319280}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &1157319283
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2718,7 +2645,6 @@ GameObject:
   - component: {fileID: 1190320173}
   - component: {fileID: 1190320176}
   - component: {fileID: 1190320175}
-  - component: {fileID: 1190320174}
   m_Layer: 0
   m_Name: DiceQuad
   m_TagString: Untagged
@@ -2742,28 +2668,6 @@ Transform:
   - {fileID: 1480892833}
   m_Father: {fileID: 286830667}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: -45}
---- !u!64 &1190320174
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1190320172}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &1190320175
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2832,7 +2736,6 @@ GameObject:
   - component: {fileID: 1352106700}
   - component: {fileID: 1352106699}
   - component: {fileID: 1352106698}
-  - component: {fileID: 1352106697}
   - component: {fileID: 1352106701}
   - component: {fileID: 1352106696}
   - component: {fileID: 1352106702}
@@ -2854,33 +2757,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 68ed50d9bf1c00646bd3e15a154593da, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  playerStat: {fileID: 11400000, guid: 83a1a85b03231a04d99f3acc9e44e644, type: 2}
+  m_EditorClassIdentifier: DiceHammer::PlayerController
+  playerConfig: {fileID: 11400000, guid: 83a1a85b03231a04d99f3acc9e44e644, type: 2}
+  swingConfig: {fileID: 11400000, guid: 55090ed33670444fae77292fa96ce986, type: 2}
   characterController: {fileID: 1352106701}
   playerDice: {fileID: 1352106702}
---- !u!136 &1352106697
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1352106695}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 2
-  m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!23 &1352106698
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2990,13 +2871,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2c0c139f4101d7149ab6bea8beb6be53, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerDice
-  DiceTexts:
-  - {fileID: 1480892831}
-  - {fileID: 407555525}
-  - {fileID: 159084219}
-  - {fileID: 96156378}
-  - {fileID: 519075027}
+  m_EditorClassIdentifier: DiceHammer::PlayerDice
 --- !u!1 &1377842707
 GameObject:
   m_ObjectHideFlags: 0
@@ -3384,7 +3259,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Monster
+  m_EditorClassIdentifier: DiceHammer::Enemy
 --- !u!136 &1583648698
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3688,10 +3563,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dbeb3095608ffdc44962a9aca5e580a7, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AimPreview
+  m_EditorClassIdentifier: DiceHammer::AimPreview
   player: {fileID: 1352106696}
-  range: 2.2
-  angle: 90
   heightOffset: 0.02
 --- !u!23 &1648838794
 MeshRenderer:
@@ -3796,7 +3669,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Monster
+  m_EditorClassIdentifier: DiceHammer::Enemy
 --- !u!136 &1666114218
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3959,7 +3832,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Monster
+  m_EditorClassIdentifier: DiceHammer::Enemy
 --- !u!136 &1767699874
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -4174,7 +4047,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Monster
+  m_EditorClassIdentifier: DiceHammer::Enemy
 --- !u!136 &2045782042
 CapsuleCollider:
   m_ObjectHideFlags: 0

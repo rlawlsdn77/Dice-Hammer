@@ -13,6 +13,9 @@ public readonly struct DiceFaces
 // 순수 주사위 로직: 면을 받아서 굴린 결과만 반환
 public static class Dice
 {
+    // 판 시작: 가운데 1 · 오른쪽 3 · 위 5 (왼쪽 4 · 아래 2) — 기획서 3-3 규칙 5
+    public static readonly DiceFaces Start = new(1, 3, 5);
+
     // 위 (0,1) 아래 (0,-1) 오른쪽 (1,0) 왼쪽 (-1,0)
     public static DiceFaces Roll(DiceFaces f, Vector2Int dir)
     {

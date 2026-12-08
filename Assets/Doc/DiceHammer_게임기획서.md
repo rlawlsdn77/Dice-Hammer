@@ -37,8 +37,9 @@
 
 | 용어 | 코드명 | 용어 | 코드명 |
 |---|---|---|---|
-| 심판 주사위 / 주사위 눈(1~6) | `JudgeDie` / `pip` | 면 효과 (1 표식 ~ 6 폭발) | `FaceType` |
-| 십자 전개도 (발밑 HUD) | `CrossNetView` | 고른 면의 방향 (↑→↓←) / 바라보는 방향 | `RollDirection` / `facing` |
+| 심판 주사위 (굴림 규칙 / 면 상태 / 보관) / 주사위 눈(1~6) | `Dice` / `DiceFaces` / `PlayerDice` / `pip` | 면 효과 (1 표식 ~ 6 폭발) | `FaceType` |
+| 십자 전개도 (발밑 HUD) | `CrossNetView` | 고른 면의 방향 (↑→↓←) / 바라보는 방향 | `Vector2Int` (위 `(0,1)` · 아래 `(0,-1)` · 오른쪽 `(1,0)` · 왼쪽 `(-1,0)`) / `Facing` |
+| 적 (기본 클래스) | `Enemy` (적 4종이 상속) | 오브젝트 풀 | `PoolManager` |
 | 스윙 / 헛스윙 | `Swing` / `isWhiff` | 차지 스윙 "굴려라!" / 환호 스윙 | `SwingType.Charge` / `SwingType.Cheer` |
 | 조합 (합 7이면 세븐 브레이크) / 램프 / 잭팟 | `PairBreak` / `PairLamp` / `Jackpot` | 관중 환호 게이지 | `CheerGauge` |
 | 조합 효과 (8종) / 역할 (3칸) | `PairEffectType` / `PairRole` | 화면 밖 적 표시 / 면 정보 패널 | `OffscreenIndicator` / `FaceInfoPanel` |
@@ -102,7 +103,7 @@
 
 ## 3-3. 심판 주사위와 십자 전개도
 
-캐릭터 발밑 바닥에 **십자 전개도**가 따라다닙니다 (칸 하나 0.8m, 전체 2.4m 데칼. 설정에서 0.6m로 줄일 수 있음).
+캐릭터 발밑 바닥에 **십자 전개도**가 따라다닙니다 (칸 하나 0.8m, 전체 2.4m. 바닥에 눕힌 월드 공간 오브젝트(Quad + TextMeshPro 3D)로 그림. 설정에서 0.6m로 줄일 수 있음).
 
 ```
           [ 5 ]            가운데 = 방금 친 면
@@ -125,75 +126,60 @@
           [ 2 ]                       [ 2 ]
 ```
 
-```csharp
-public class JudgeDie
-{
-    public int Center { get; private set; } = 1;
-    public int Up { get; private set; } = 5;
-    public int Right { get; private set; } = 3;
-    public int Down { get; private set; } = 2;
-    public int Left { get; private set; } = 4;
-    public int Bottom => 7 - Center;
+코드는 면 상태 `DiceFaces`(값만 가진 구조체)와 굴림 규칙 `Dice`(순수 함수)로 나눕니다. 면은 **가운데 · 오른쪽 · 위 3개만 저장**하고 반대 면은 `7 − 면`으로 계산하므로 `상+하 = 7`, `좌+우 = 7`이 구조로 보장됩니다. 상태 보관과 `OnRolled` 이벤트는 `PlayerDice`(MonoBehaviour)가 맡습니다. 방향은 `Vector2Int`입니다 (위 `(0,1)` · 아래 `(0,-1)` · 오른쪽 `(1,0)` · 왼쪽 `(-1,0)`).
 
-    public int GetFace(RollDirection direction)
-    {
-        switch (direction)
-        {
-            case RollDirection.Up:    return Up;
-            case RollDirection.Right: return Right;
-            case RollDirection.Down:  return Down;
-            default:                   return Left;
-        }
-    }
+```csharp
+// 주사위 면 데이터 (값만). 3면만 저장 {가운데, 오른쪽, 위}, 반대 면 = 7 - 면
+public readonly struct DiceFaces
+{
+    public readonly int Center, Right, Up;
+    public int Left => 7 - Right;
+    public int Down => 7 - Up;
+
+    public DiceFaces(int center, int right, int up) { Center = center; Right = right; Up = up; }
+}
+
+// 순수 주사위 로직: 면을 받아서 굴린 결과만 반환
+public static class Dice
+{
+    // 판 시작: 가운데 1 · 오른쪽 3 · 위 5 (왼쪽 4 · 아래 2)
+    public static readonly DiceFaces Start = new(1, 3, 5);
 
     // 고른 방향 칸의 면이 새 가운데가 된다
-    public void Roll(RollDirection direction)
+    public static DiceFaces Roll(DiceFaces f, Vector2Int dir)
     {
-        int oldCenter = Center;
-        int oldBottom = Bottom;
-        switch (direction)
-        {
-            case RollDirection.Up:    Center = Up;    Up = oldBottom;    Down = oldCenter;  break;
-            case RollDirection.Right: Center = Right; Right = oldBottom; Left = oldCenter;  break;
-            case RollDirection.Down:  Center = Down;  Down = oldBottom;  Up = oldCenter;    break;
-            case RollDirection.Left:  Center = Left;  Left = oldBottom;  Right = oldCenter; break;
-        }
+        if (dir.x > 0) return new DiceFaces(f.Right, 7 - f.Center, f.Up);   // 오른쪽
+        if (dir.x < 0) return new DiceFaces(f.Left,  f.Center,     f.Up);   // 왼쪽
+        if (dir.y > 0) return new DiceFaces(f.Up,    f.Right,      7 - f.Center); // 위
+        if (dir.y < 0) return new DiceFaces(f.Down,  f.Right,      f.Center);     // 아래
+        return f;   // 입력 없음
     }
 
-    // 차지 스윙: newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다
-    public void ShuffleTo(int newCenter, int rotation)
+    // (아직 구현 안 됨) 차지 스윙: newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다
+    public static DiceFaces ShuffleTo(DiceFaces f, int newCenter, int rotation)
     {
-        if (newCenter == Bottom)
-        {
-            Roll(RollDirection.Up);
-            Roll(RollDirection.Up);
-        }
-        else if (newCenter != Center)
-        {
-            Roll(FindDirection(newCenter));
-        }
+        if (newCenter == 7 - f.Center)
+            f = Roll(Roll(f, Vector2Int.up), Vector2Int.up);
+        else if (newCenter != f.Center)
+            f = Roll(f, FindDirection(f, newCenter));
 
+        // 시계 방향 1칸: 새 위 = 이전 왼쪽, 새 오른쪽 = 이전 위 (아래 · 왼쪽은 7 - 면으로 따라옴)
         for (int i = 0; i < rotation; i++)
-        {
-            int oldUp = Up;
-            Up = Left;
-            Left = Down;
-            Down = Right;
-            Right = oldUp;
-        }
+            f = new DiceFaces(f.Center, f.Up, f.Left);
+        return f;
     }
 
-    private RollDirection FindDirection(int pip)
+    private static Vector2Int FindDirection(DiceFaces f, int pip)
     {
-        if (Up == pip) return RollDirection.Up;
-        if (Right == pip) return RollDirection.Right;
-        if (Down == pip) return RollDirection.Down;
-        return RollDirection.Left;
+        if (f.Up == pip) return Vector2Int.up;
+        if (f.Right == pip) return Vector2Int.right;
+        if (f.Down == pip) return Vector2Int.down;
+        return Vector2Int.left;
     }
 }
 ```
 
-굴림 규칙은 단위 테스트를 먼저 만듭니다 (모든 상태에서 4방향 굴림과 `ShuffleTo` 후 `상+하 = 7`, `좌+우 = 7`, 네 칸에 가운데가 없음, `ShuffleTo` 후 가운데 = 지정한 면). 조합도 같이 테스트합니다 (3-5 `PairTracker`: 새 짝에서 각 면이 한 짝에만 속함, 직전과 같은 배치가 안 나옴, 1·3 같은 짝이 1 → 2 또는 5 → 3 순서로 발동, 은색 칸을 치면 다음 십자에 금색 칸이 생김).
+굴림 규칙은 단위 테스트를 먼저 만듭니다 (모든 상태에서 4방향 `Dice.Roll`과 `Dice.ShuffleTo` 후 네 칸에 가운데가 없음, `ShuffleTo` 후 가운데 = 지정한 면. `상+하 = 7`, `좌+우 = 7`은 `DiceFaces` 구조로 보장됨). 조합도 같이 테스트합니다 (3-5 `PairTracker`: 새 짝에서 각 면이 한 짝에만 속함, 직전과 같은 배치가 안 나옴, 1·3 같은 짝이 1 → 2 또는 5 → 3 순서로 발동, 은색 칸을 치면 다음 십자에 금색 칸이 생김).
 
 **십자 표시**
 - 면마다 숫자와 효과 아이콘을 그리고, **합이 7인 면끼리 같은 색 계열**로 칠합니다 (1·6 붉은 계열, 2·5 주황 계열, 3·4 푸른 계열). 조합 짝이 바뀌어도 면 색은 그대로입니다. 바닥이 초록 펠트라 초록은 쓰지 않습니다. 네 칸 뒤에는 어두운 받침을 깔아 펠트와 대비를 높입니다.
@@ -206,7 +192,7 @@ public class JudgeDie
 - 아이콘은 십자 칸, 망치 머리, 주사위 머리 경호원의 머리 숫자, 보스 딜러의 숫자 표시, 각인소 칸에 같이 씁니다. 아이콘 6개를 한 번 만들어 모든 곳에서 다시 씁니다.
 - **금색 칸 = 지금 치면 조합 완성** (아래 3-5). 금색 테두리로 깜빡이고, 짝의 합이 7이면 "7", 아니면 "★"을 띄웁니다. 칸은 방향이 아니라 **'두 번 전 면'과 짝을 이루는 면이 있는 칸**으로 찾으므로 차지 스윙으로 섞인 뒤에도 맞습니다. 스윙 선딜 중(주사위는 이미 굴렀지만 기록은 타격 순간에 바뀜)에는 곧 갱신될 기록으로 미리 계산합니다. 그 짝의 램프가 꺼져 있고 잠금 중이 아닐 때만 표시합니다.
 - **은색 칸 = 이 칸을 치면 다음 십자에 완성 칸이 생김.** 합 7이 아닌 짝은 두 수 앞을 읽어야 하므로 은색 테두리로 안내합니다. 네 칸이 모두 해당하면(합 7 짝처럼 어느 쪽이든 되는 경우) 표시하지 않습니다. 금색과 은색이 겹치면 금색만 그리고, 스윙 중(선딜~후딜)에는 은색을 그리지 않습니다.
-- **십자는 캐릭터보다 나중에 그립니다.** 50° 쿼터뷰에서는 위 칸이 캐릭터 몸에 가려지므로 데칼을 항상 위에 그리고, 캐릭터는 반투명 실루엣으로 십자 위에 한 번 더 그려 둘 다 보이게 합니다.
+- **십자는 캐릭터보다 나중에 그립니다.** 50° 쿼터뷰에서는 위 칸이 캐릭터 몸에 가려지므로 십자를 항상 위에 그리고, 캐릭터는 반투명 실루엣으로 십자 위에 한 번 더 그려 둘 다 보이게 합니다. 구현은 URP Renderer의 **Render Objects** 3개로 순서를 정합니다: ① `CrossNet` 레이어(깊이 테스트 Always) → ② `Player` 실루엣 → ③ `Telegraph`(적 공격 예고).
 - **적이 십자 위에 서면 십자를 옅게(55%)** 해서 붙어 있는 적의 몸이 보이게 하고, 적의 **공격 예고 테두리는 십자보다 위에** 그립니다 (3-7).
 - 가운데 칸은 친 순간 밝게 튀어 올랐다 가라앉습니다 (0.15초).
 
@@ -654,13 +640,22 @@ public class PairTracker
 
 # 5. Unity 데이터 구조
 
+폴더는 지금 프로젝트 구조를 그대로 씁니다. 새 종류의 파일이 생기면 같은 방식으로 폴더를 추가합니다.
+
 ```
-Assets/_Project/
-├─ Data/     Config(Player·Swing·Cheer·Pair·Economy) · Faces ×6 · PairEffects ×8 · Enemies ×4
-│            Waves ×7 · Boss(BossData, Pattern ×3) · Engraves ×9 · Arena
-├─ Prefabs/  Player · Enemies ×4 · Boss · ChipStack · CrossNet(데칼) · VFX
-├─ Scenes/   Title · Arena
-└─ Scripts/  Data · Player · Dice · Combat · Enemy · Boss · Wave · Run · UI
+Assets/
+├─ Scripts/      DiceHammer.asmdef (게임 코드 어셈블리)
+│  ├─ Player/   PlayerController · PlayerDice · Dice(DiceFaces) · AimPreview (+ PlayerSwing · PlayerDash · CrossNetView)
+│  ├─ Monster/  Enemy(기본) + 적 4종 · PoolManager (+ 보스)
+│  └─ SO/       ScriptableObject 스크립트와 에셋 (PlayerConfig · SwingConfig · FaceData ×6 · PairEffectData ×8
+│               · EnemyData ×4 · WaveData ×7 · BossData · EngraveData ×9 · 각종 Config · ArenaData)
+├─ Tests/
+│  └─ EditMode/ 단위 테스트 (DiceTests · 이후 PairTracker 등)
+├─ Editor/      에디터 도구 (AimPreviewCreator · DefaultFontSetup)
+├─ Assets/      Material · Shader · UI(UXML · PanelSettings) · 외부 에셋
+├─ Fonts/       NotoSansKR
+├─ Scenes/      지금 Dice(시험용) → Title · Arena
+└─ Doc/         기획서 · 작업현황
 ```
 
 | ScriptableObject | 주요 필드 |
@@ -679,7 +674,7 @@ Assets/_Project/
 | `EconomyConfig` · `ArenaData` | 각인 가격 40·80, 회복약 가격·회복량, 진열 수 4, 칩 더미 칩 2 · 임시 칩 더미 칩 0 / 아레나 지름 24, 레일 높이, 칩 더미 수·체력·칩, 스폰 지점 목록(가장자리 8곳) |
 
 ```csharp
-public enum RollDirection   { Up, Right, Down, Left }
+// 굴림 방향은 enum 없이 Vector2Int를 씀 (위 (0,1) · 아래 (0,-1) · 오른쪽 (1,0) · 왼쪽 (-1,0))
 public enum SwingType        { Normal, Charge, Cheer }
 public enum FaceType         { Mark = 1, Combo = 2, Lightning = 3, Shield = 4, Smash = 5, Blast = 6 }   // 값 = pip
 public enum PairRole         { Attack, Control, Support }                                               // 램프 칸 0·1·2
@@ -699,15 +694,17 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 | 주요 스크립트 | 역할 |
 |---|---|
 | `PlayerController` · `PlayerSwing` · `PlayerDash` | 이동·바라보는 방향 / 4방향 면 입력·버퍼·차지·자동 조준·판정 / 대시·무적 |
-| `JudgeDie` · `PairTracker` · `CheerGauge` | 굴림 규칙 / 조합 판정·램프·잭팟·새 조합 추첨 / 게이지 (모두 MonoBehaviour가 아닌 순수 C# 클래스 → 단위 테스트) |
+| `PlayerDice` | 플레이어의 `DiceFaces` 상태 보관, 굴린 뒤 `OnRolled` 이벤트 |
+| `Dice`(`DiceFaces`) · `PairTracker` · `CheerGauge` | 굴림 규칙 / 조합 판정·램프·잭팟·새 조합 추첨 / 게이지 (모두 MonoBehaviour가 아닌 순수 C# → 단위 테스트) |
 | `FaceEffectRunner` · `PairEffectRunner` | 면 효과 6종 / 조합 효과 8종 실행 |
-| `CrossNetView` · `PairLampView` · `AimPreview` | 발밑 십자 데칼(숫자 + 면 아이콘, 금색·은색 칸, 적이 올라서면 옅게) / 위쪽 램프 UI(짝·효과 이름, 잠금 회전) / 바닥 공격 범위 부채꼴 |
+| `CrossNetView` · `PairLampView` · `AimPreview` | 발밑 십자(월드 공간 오브젝트, `OnRolled` 구독. 숫자 + 면 아이콘, 금색·은색 칸, 적이 올라서면 옅게) / 위쪽 램프 UI(짝·효과 이름, 잠금 회전) / 바닥 공격 범위 부채꼴 |
 | `FaceInfoPanel` · `OffscreenIndicator` | 면 정보 패널 (간단히·자세히·끄기) / 화면 밖 적 표시 |
 | `HitFeel` | `HitStop(time)` · `Shake(strength)` 두 함수 (타격감 5단계) |
-| `EnemyBase` + 4종 · `DealerBoss` | 적 AI (상태 머신) / 보스 사이클 |
+| `Enemy` + 4종(`Enemy` 상속) · `DealerBoss` | 적 AI (상태 머신) / 보스 사이클 |
+| `PoolManager` | 오브젝트 풀. 처음에는 공용 풀 하나(적 · 이펙트 · 칩 등)로 만들고, 나중에 종류별 풀로 나눔 |
 | `WaveManager` · `RunManager` · `EngraveShop` | 스폰·묶음 / 판 흐름·`RunState` / 각인 구매 |
 
-- **판 상태 `RunState`** (저장하지 않음): 웨이브 번호, 체력, 칩, 점수, 환호 게이지, 조합 짝 3개·효과·램프·잠금 남은 시간·회차, `JudgeDie` 상태, 버프(더블 다운 남은 타수, 대시 무제한 시간), 보유 각인과 단계, 면별 사용 횟수, 조합·잭팟 횟수, 처치 수.
+- **판 상태 `RunState`** (저장하지 않음): 웨이브 번호, 체력, 칩, 점수, 환호 게이지, 조합 짝 3개·효과·램프·잠금 남은 시간·회차, 주사위 면 상태(`DiceFaces`), 버프(더블 다운 남은 타수, 대시 무제한 시간), 보유 각인과 단계, 면별 사용 횟수, 조합·잭팟 횟수, 처치 수.
 - **저장 `SaveData`** (`save.json`): `bestScore`, `bestWave`, `totalRunCount`(0이면 조작 안내), 설정(볼륨·화면 모드·화면 흔들림·화면 거리·십자 크기·면 정보 패널·안내 표시).
 - 텍스트는 처음부터 로컬라이즈 키(`FACE_MARK_NAME`, `ENG_LIGHTNING_DESC` 등)로 관리해 영어 업데이트 때 문자열 표만 추가합니다.
 

@@ -9,9 +9,7 @@ public class AimPreview : MonoBehaviour
 {
     private static readonly int AngleId = Shader.PropertyToID("_Angle");
 
-    [SerializeField] private PlayerController player;
-    [SerializeField] private float range = 2.2f;                      // 사거리 (m). 나중에 SwingConfig.hitRange
-    [SerializeField, Range(1f, 360f)] private float angle = 90f;      // 부채꼴 각도. 나중에 SwingConfig.hitAngle
+    [SerializeField] private PlayerController player;                 // 사거리 · 각도는 player.swingConfig에서 읽음
     [SerializeField] private float heightOffset = 0.02f;              // 바닥 위로 살짝 띄워 깜빡임(z-fighting) 방지
 
     private MeshRenderer meshRenderer;
@@ -48,9 +46,15 @@ public class AimPreview : MonoBehaviour
         transform.rotation = Quaternion.LookRotation(player.Facing) * Quaternion.Euler(90f, 0f, 0f);
     }
 
-    // 사거리·각도는 이 컴포넌트가 정하고 Quad 크기와 셰이더에 넘긴다
+    // SwingConfig의 사거리(hitRange) · 각도(hitAngle)를 Quad 크기와 셰이더에 넘긴다
+    // 에디터에서는 이 컴포넌트를 고칠 때만 다시 적용되고, 플레이 시작 때는 항상 적용된다
     private void ApplyShape()
     {
+        if (player == null || player.swingConfig == null)
+            return;
+        float range = player.swingConfig.hitRange;
+        float angle = player.swingConfig.hitAngle;
+
         // 부모 스케일이 1이라고 가정 (스케일 있는 오브젝트의 자식으로 두지 말 것)
         float size = range * 2f;
         transform.localScale = new Vector3(size, size, 1f);
