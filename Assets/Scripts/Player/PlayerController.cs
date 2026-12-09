@@ -50,6 +50,7 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        // 스윙 틱을 계산한다
         swingElapsedTime += Time.deltaTime;
         UpdateMove();
         UpdateRoll();
@@ -87,21 +88,14 @@ public class PlayerController : MonoBehaviour
     }
 
     // 바라보는 방향은 8방향
-    // 비스듬한 값이 들어와도 가장 가까운 8방향 중 하나로 맞춘다. 결과는 길이 1인 방향 (화면 기준)
-    // 축마다 많이 기울었으면 1 또는 -1, 조금 기울었으면 0으로 본다 (0.38 ≈ 22.5°, 8방향의 경계)
+    // Atan2 쓰는 이유 : (1,1)과 (-1,-1)은 기울기가 모두 1이기 때문에 어느 방향으로 가는지 모름
     private Vector2 SnapTo8Directions(Vector2 input)
     {
-        Vector2 dir = input.normalized;
+        float angle = Mathf.Atan2(input.y, input.x) * Mathf.Rad2Deg;   // 오른쪽 = 0°, 위 = 90°
+        float snappedAngle = Mathf.Round(angle / 45f) * 45f;
 
-        float x = 0f;
-        if (dir.x > 0.38f) x = 1f;
-        else if (dir.x < -0.38f) x = -1f;
-
-        float y = 0f;
-        if (dir.y > 0.38f) y = 1f;
-        else if (dir.y < -0.38f) y = -1f;
-
-        return new Vector2(x, y).normalized;   // 대각선도 길이 1로
+        float radian = snappedAngle * Mathf.Deg2Rad;
+        return new Vector2(Mathf.Cos(radian), Mathf.Sin(radian));
     }
 
     private void UpdateRoll()
