@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 public class EnemyPool : MonoBehaviour
 {
     [SerializeField] private GameObject enemyPrefab;
-    [SerializeField] private int poolCount = 30;         // 처음에 만들어 둘 수. 모자라면 하나씩 더 만든다
+    [SerializeField] private int poolCount = 30;         // 미리 만들어 둘 수 = 동시에 나올 수 있는 최대 수
     [SerializeField] private float testSpawnRadius = 8f; // 테스트 키 O: 풀 위치에서 이 반지름 안에 꺼냄
 
     private Queue<Enemy> waitingEnemies = new Queue<Enemy>();  // 꺼져서 기다리는 적
@@ -23,7 +23,7 @@ public class EnemyPool : MonoBehaviour
             CreateEnemy();
     }
 
-    // 적 하나를 만들어서 꺼 두고 대기 줄에 넣는다
+    // 적 하나를 만들어서 꺼 두고 대기 줄에 넣는다 (Awake에서 poolCount번만 부름)
     private void CreateEnemy()
     {
         GameObject enemyObject = Instantiate(enemyPrefab, transform);
@@ -34,10 +34,11 @@ public class EnemyPool : MonoBehaviour
     }
 
     // 적 하나를 position에 꺼낸다. 높이는 플레이어와 같게 맞춘다 (둘 다 중력 없음)
+    // 남은 적이 없으면(poolCount마리가 다 나와 있으면) 꺼내지 않고 null을 돌려준다
     public Enemy Get(Vector3 position)
     {
         if (waitingEnemies.Count == 0)
-            CreateEnemy();
+            return null;
 
         Enemy enemy = waitingEnemies.Dequeue();
         position.y = player.position.y;

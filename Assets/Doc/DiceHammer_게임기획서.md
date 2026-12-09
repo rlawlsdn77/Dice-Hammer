@@ -864,7 +864,7 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 | `CameraFollow` | 정사영 쿼터뷰 카메라. 데드존(가로 8m × 세로 4.5m) 밖으로 나갈 때만 따라감, 에디터에서 데드존을 초록 상자로 표시 |
 | `HitFeel` | `HitStop(time)` · `Shake(strength)` 두 함수 (타격감 5단계) |
 | `Enemy` + 4종(`Enemy` 상속) · `DealerBoss` | 적 AI (상태 머신, **CharacterController**로 플레이어를 직접 쫓음 · 넉백과 벽 충돌도 같은 `Move`로 처리, NavMesh는 쓰지 않음) / 보스 사이클 |
-| `EnemyPool` | 적 오브젝트 풀. 미리 만들어 꺼 두고 `Get(위치)`로 꺼내고 `Return(적)`으로 돌려놓음 (모자라면 하나 더 만듦). 이펙트 · 칩 풀은 필요할 때 종류별로 따로 |
+| `EnemyPool` | 적 오브젝트 풀. 미리 만들어 꺼 두고 `Get(위치)`로 꺼내고 `Return(적)`으로 돌려놓음. 미리 만든 수(`poolCount`)가 동시에 나올 수 있는 최대 수이고, 다 나와 있으면 `Get`이 `null`을 돌려줌(부르는 쪽이 확인). 이펙트 · 칩 풀은 필요할 때 종류별로 따로 |
 | `WaveManager` · `RunManager` · `EngraveShop` | 스폰·묶음 / 판 흐름·`RunState` / 각인 구매 |
 
 - **판 상태 `RunState`** (저장하지 않음): 웨이브 번호, 체력, 칩, 점수, 환호 게이지, 조합 짝 3개·효과·램프·잠금 남은 시간·회차, 주사위 면 상태(`DiceFaces`), 버프(더블 다운 남은 타수, 대시 무제한 시간), 보유 각인과 단계, 면별 사용 횟수, 조합·잭팟 횟수, 처치 수.
