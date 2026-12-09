@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 59972013}
   - component: {fileID: 59972012}
   - component: {fileID: 59972011}
+  - component: {fileID: 59972015}
   m_Layer: 0
   m_Name: Monster
   m_TagString: Untagged
@@ -166,6 +167,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DiceHammer::Enemy
+  enemyConfig: {fileID: 11400000, guid: a96b6d88913b18c4ab846cefbc61329d, type: 2}
+  player: {fileID: 1352106695}
+  stopDistance: 1.2
 --- !u!136 &59972012
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -246,6 +250,33 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 59972009}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &59972015
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 59972009}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &88670349
 GameObject:
   m_ObjectHideFlags: 0
@@ -840,24 +871,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &286830668
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 286830666}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ad7a34dc401145b5ad52533fb3a8881d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: DiceHammer::CrossNetView
-  playerDice: {fileID: 1352106702}
-  centerText: {fileID: 1480892831}
-  upText: {fileID: 159084219}
-  rightText: {fileID: 407555525}
-  downText: {fileID: 96156378}
-  leftText: {fileID: 519075027}
 --- !u!4 &286830667
 Transform:
   m_ObjectHideFlags: 0
@@ -878,6 +891,24 @@ Transform:
   - {fileID: 88670350}
   m_Father: {fileID: 1352106700}
   m_LocalEulerAnglesHint: {x: 0, y: 45, z: 0}
+--- !u!114 &286830668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 286830666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad7a34dc401145b5ad52533fb3a8881d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DiceHammer::CrossNetView
+  playerDice: {fileID: 1352106702}
+  centerText: {fileID: 1480892831}
+  upText: {fileID: 159084219}
+  rightText: {fileID: 407555525}
+  downText: {fileID: 96156378}
+  leftText: {fileID: 519075027}
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -2762,6 +2793,7 @@ MonoBehaviour:
   swingConfig: {fileID: 11400000, guid: 55090ed33670444fae77292fa96ce986, type: 2}
   characterController: {fileID: 1352106701}
   playerDice: {fileID: 1352106702}
+  body: {fileID: 0}
 --- !u!23 &1352106698
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3226,6 +3258,7 @@ GameObject:
   - component: {fileID: 1583648699}
   - component: {fileID: 1583648698}
   - component: {fileID: 1583648697}
+  - component: {fileID: 1583648701}
   m_Layer: 0
   m_Name: Monster (4)
   m_TagString: Untagged
@@ -3260,6 +3293,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DiceHammer::Enemy
+  enemyConfig: {fileID: 11400000, guid: a96b6d88913b18c4ab846cefbc61329d, type: 2}
+  player: {fileID: 1352106695}
+  stopDistance: 1.2
 --- !u!136 &1583648698
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3340,6 +3376,33 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1583648695}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &1583648701
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1583648695}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!43 &1643293699
 Mesh:
   m_ObjectHideFlags: 0
@@ -3636,6 +3699,7 @@ GameObject:
   - component: {fileID: 1666114219}
   - component: {fileID: 1666114218}
   - component: {fileID: 1666114217}
+  - component: {fileID: 1666114221}
   m_Layer: 0
   m_Name: Monster (3)
   m_TagString: Untagged
@@ -3670,6 +3734,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DiceHammer::Enemy
+  enemyConfig: {fileID: 11400000, guid: a96b6d88913b18c4ab846cefbc61329d, type: 2}
+  player: {fileID: 1352106695}
+  stopDistance: 1.2
 --- !u!136 &1666114218
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3750,6 +3817,33 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1666114215}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &1666114221
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1666114215}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &1688114255
 GameObject:
   m_ObjectHideFlags: 0
@@ -3799,6 +3893,7 @@ GameObject:
   - component: {fileID: 1767699875}
   - component: {fileID: 1767699874}
   - component: {fileID: 1767699873}
+  - component: {fileID: 1767699877}
   m_Layer: 0
   m_Name: Monster (2)
   m_TagString: Untagged
@@ -3833,6 +3928,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DiceHammer::Enemy
+  enemyConfig: {fileID: 11400000, guid: a96b6d88913b18c4ab846cefbc61329d, type: 2}
+  player: {fileID: 1352106695}
+  stopDistance: 1.2
 --- !u!136 &1767699874
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3913,6 +4011,33 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1767699871}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &1767699877
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767699871}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &1809500667
 GameObject:
   m_ObjectHideFlags: 0
@@ -4014,6 +4139,7 @@ GameObject:
   - component: {fileID: 2045782043}
   - component: {fileID: 2045782042}
   - component: {fileID: 2045782041}
+  - component: {fileID: 2045782045}
   m_Layer: 0
   m_Name: Monster (1)
   m_TagString: Untagged
@@ -4048,6 +4174,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0fe911a0f8b281488dc453a830c137e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DiceHammer::Enemy
+  enemyConfig: {fileID: 11400000, guid: a96b6d88913b18c4ab846cefbc61329d, type: 2}
+  player: {fileID: 1352106695}
+  stopDistance: 1.2
 --- !u!136 &2045782042
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -4128,6 +4257,33 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2045782039}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &2045782045
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2045782039}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

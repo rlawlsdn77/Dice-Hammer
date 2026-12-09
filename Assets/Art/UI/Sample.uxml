@@ -1,8 +1,9 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <ui:VisualElement style="flex-grow: 1; flex-direction: row; align-self: flex-start; align-content: center; justify-content: space-around; align-items: center; width: 100%; height: 100%;">
-        <ui:VisualElement name="VisualElement" style="flex-grow: 0; background-color: rgb(255, 44, 0); width: 100px; height: 100px; aspect-ratio: auto; flex-basis: auto; flex-shrink: 0; flex-direction: column; align-items: stretch;"/>
+    <ui:VisualElement style="flex-grow: 1; flex-direction: row; align-self: flex-start; align-content: center; justify-content: space-evenly; align-items: center; width: 100%; height: 100%;">
         <ui:VisualElement name="VisualElement" style="flex-grow: 0; background-color: rgb(95, 202, 83); width: 100px; height: 100px; aspect-ratio: auto; flex-basis: auto; flex-shrink: 0; flex-direction: column; align-items: stretch;"/>
         <ui:VisualElement name="VisualElement" style="flex-grow: 0; background-color: rgb(0, 57, 255); width: 100px; height: 100px; aspect-ratio: auto; flex-basis: auto; flex-shrink: 0; flex-direction: column; align-items: stretch;"/>
         <ui:VisualElement name="VisualElement" style="flex-grow: 0; background-color: rgb(255, 214, 0); width: 100px; height: 100px; aspect-ratio: auto; flex-basis: auto; flex-shrink: 0; flex-direction: column; align-items: stretch;"/>
+        <ui:VisualElement name="VisualElement" style="flex-grow: 0; background-color: rgb(255, 44, 0); width: 100px; height: 100px; aspect-ratio: auto; flex-basis: auto; flex-shrink: 0; flex-direction: column; align-items: auto; justify-content: flex-start;"/>
     </ui:VisualElement>
+    <ui:Image style="flex-grow: 1;"/>
 </ui:UXML>

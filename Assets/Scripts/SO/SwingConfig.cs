@@ -10,7 +10,8 @@ public class SwingConfig : ScriptableObject
 
     [Header("스윙")]
     public float baseSwingDuration = 0.32f;    // 선딜 0.08 · 판정 0.06 · 후딜 0.18
-    public float inputBufferTime = 0.15f;      // 스윙 중 입력 버퍼 (대시 중이면 대시 끝까지)
+    public float swingCooldown = 1f;           // 스윙 시작부터 다음 스윙까지 기다리는 시간 (baseSwingDuration보다 짧으면 스윙 중에 또 휘두름)
+    public float inputBufferTime = 0.2f;       // 쿨다운이 끝나기 이 시간 전부터 누른 키만 기억했다가 씀 (대시 중이면 대시 끝까지)
 
     [Header("자동 조준")]
     public float aimAssistAngle = 70f;         // 앞쪽 ±각도

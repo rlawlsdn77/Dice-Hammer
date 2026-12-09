@@ -5,13 +5,17 @@ using UnityEngine;
 public class PlayerDice : MonoBehaviour
 {
     public DiceFaces Faces { get; private set; } = Dice.Start;
-    public event Action<DiceFaces> OnRolled;   // 발밑 십자(CrossNetView) 갱신용
+
+    // 굴릴 때마다 알림. 발밑 십자(CrossNetView)가 받아서 숫자를 갱신한다
+    public event Action<DiceFaces> OnRolled;
 
     // PlayerController가 방향키 입력으로 호출. 위 (0,1) 아래 (0,-1) 오른쪽 (1,0) 왼쪽 (-1,0)
     public void Roll(Vector2Int dir)
     {
         Faces = Dice.Roll(Faces, dir);
         Debug.Log($"Roll {dir} → {Faces.Center}");
-        OnRolled?.Invoke(Faces);
+
+        if (OnRolled != null)
+            OnRolled(Faces);
     }
 }

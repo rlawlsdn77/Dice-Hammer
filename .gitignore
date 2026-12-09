@@ -82,3 +82,7 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Synty 유료 에셋 (재배포 금지 라이선스라 저장소에 올리지 않고 로컬에만 둠)
+/[Aa]ssets/[Aa]rt/[Ss]ynty/
+/[Aa]ssets/[Aa]rt/[Ss]ynty.meta

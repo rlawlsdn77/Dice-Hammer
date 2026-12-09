@@ -18,6 +18,9 @@ MonoBehaviour:
   waveClearHeal: 10
   moveSpeed: 6
   swingMoveSpeedRate: 0.3
+  moveAcceleration: 60
+  moveDeceleration: 80
+  turnSpeed: 1080
   dashDistance: 3.5
   dashDuration: 0.2
   dashInvincibleTime: 0.15

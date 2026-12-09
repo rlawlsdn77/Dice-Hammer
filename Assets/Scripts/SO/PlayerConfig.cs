@@ -13,6 +13,9 @@ public class PlayerConfig : ScriptableObject
     [Header("이동")]
     public float moveSpeed = 6f;               // m/s
     public float swingMoveSpeedRate = 0.3f;    // 스윙 중 이동 배율
+    public float moveAcceleration = 60f;       // m/s², 0.1초에 최고 속도
+    public float moveDeceleration = 80f;       // m/s², 약 0.075초에 멈춤
+    public float turnSpeed = 1080f;            // 모델이 바라보는 방향으로 도는 속도 (°/s)
 
     [Header("대시")]
     public float dashDistance = 3.5f;

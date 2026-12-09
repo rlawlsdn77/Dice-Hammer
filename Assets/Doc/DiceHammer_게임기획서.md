@@ -78,7 +78,7 @@
 | 입력 | 동작 |
 |---|---|
 | `WASD` | 이동 (화면 기준). **마지막 이동 방향이 바라보는 방향**이자 휘두르는 방향 |
-| `↑↓←→` 누름 | **그 방향 칸의 면으로 즉시 스윙 1번** (주사위도 그 방향으로 구름). 휘두르는 방향은 바라보는 방향이고 가까운 적을 자동 조준 (3-4). 누르고 있어도 반복하거나 차지하지 않습니다 (한 번 누름 = 한 번 고름). 스윙 중에 누르면 0.15초, 대시 중에 누르면 대시가 끝날 때까지 버퍼에 저장 |
+| `↑↓←→` 누름 | **그 방향 칸의 면으로 즉시 스윙 1번** (주사위도 그 방향으로 구름). 휘두르는 방향은 바라보는 방향이고 가까운 적을 자동 조준 (3-4). 누르고 있어도 반복하거나 차지하지 않습니다 (한 번 누름 = 한 번 고름). 쿨다운(1초)이 끝나기 0.2초 전부터 누른 키는 쿨다운이 끝나는 순간 나가고(그보다 일찍 누른 키는 버림), 대시 중에 누르면 대시가 끝날 때까지 버퍼에 저장 |
 | `Shift` 누른 채 `↑↓←→` 유지 → 떼기 | 차지 시작, 0.6초가 차면 방향키를 떼는 순간 **차지 스윙 "굴려라!"**. 다 차기 전에 떼면 취소 (스윙·굴림 없음). 스윙·대시 중에 누르고 있으면 끝난 뒤 차지가 시작됨 |
 | `Space` | **대시** (이동 입력 방향, 없으면 바라보는 방향). 차지 중에 누르면 차지 취소 |
 | `Tab` | 면 정보 패널: 간단히 → 자세히 → 끄기 (3-12) |
@@ -91,6 +91,7 @@
 ## 3-2. 플레이어 · 카메라 · 아레나
 
 - **체력** 최대 100. 웨이브 클리어 시 +10, 각인소 회복약 +25. 피격 후 0.6초 무적.
+- **이동 가속:** 0.1초 만에 최고 속도(가속 60 m/s²), 손을 떼면 약 0.075초 만에 멈춥니다(감속 80 m/s²). 바라보는 방향은 가속과 상관없이 입력 즉시 바뀌고, 캐릭터 모델은 초당 1080°로 따라 돕니다.
 - **스윙 중 이동**은 속도 30%로 느려집니다. 스윙은 선딜 → 판정 → 후딜 순이고, **판정이 끝난 뒤 후딜은 대시로 끊을 수 있습니다.** 2 연타처럼 여러 번 치는 면은 마지막 타격까지가 판정입니다.
 - **대시:** 3.5m, 0.2초, 시작부터 0.15초 무적, 쿨다운 0.8초. 대시는 주사위를 굴리지 않습니다. 회피와 함께 방패병 등 뒤를 잡는 자리 옮기기에 씁니다.
 - **카메라:** 정사영 쿼터뷰(높이 각 50°, 방위 45°)이고 **회전하지 않습니다.** **플레이어를 화면 가운데에 두고 화면 세로 약 12m**를 보여 줍니다. 아레나 전체(24m)를 담으면 십자 칸이 너무 작아져서(720p에서 칸당 약 20px) 가깝게 잡았습니다. 설정에서 '넓게'(아레나 거의 전체, 캐릭터 쪽으로 최대 3m만 따라감)도 고를 수 있습니다.
@@ -128,54 +129,84 @@
 
 ```csharp
 // 주사위 면 데이터 (값만). 3면만 저장 {가운데, 오른쪽, 위}, 반대 면 = 7 - 면
-public readonly struct DiceFaces
+// readonly: 만든 뒤에는 못 바꿈. 바꾸려면 Dice.Roll로 새로 만든다
+public struct DiceFaces
 {
-    public readonly int Center, Right, Up;
+    public readonly int Center;
+    public readonly int Right;
+    public readonly int Up;
+
     public int Left => 7 - Right;
     public int Down => 7 - Up;
 
-    public DiceFaces(int center, int right, int up) { Center = center; Right = right; Up = up; }
+    public DiceFaces(int center, int right, int up)
+    {
+        Center = center;
+        Right = right;
+        Up = up;
+    }
 }
 
-// 순수 주사위 로직: 면을 받아서 굴린 결과만 반환
+// 주사위 굴림 규칙: 면을 받아서 굴린 결과만 돌려준다
 public static class Dice
 {
-    // 판 시작: 가운데 1 · 오른쪽 3 · 위 5 (왼쪽 4 · 아래 2)
-    public static readonly DiceFaces Start = new(1, 3, 5);
+    // 판 시작: 가운데 1 · 오른쪽 3 · 위 5 (왼쪽 4 · 아래 2) — 기획서 3-3 규칙 5
+    public static readonly DiceFaces Start = new DiceFaces(1, 3, 5);
 
-    // 고른 방향 칸의 면이 새 가운데가 된다
+    // 십자 네 칸 순서 (위 · 오른쪽 · 아래 · 왼쪽)
+    public static readonly Vector2Int[] Directions =
+        { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+
+    // 위 (0,1) 아래 (0,-1) 오른쪽 (1,0) 왼쪽 (-1,0)
     public static DiceFaces Roll(DiceFaces f, Vector2Int dir)
     {
-        if (dir.x > 0) return new DiceFaces(f.Right, 7 - f.Center, f.Up);   // 오른쪽
-        if (dir.x < 0) return new DiceFaces(f.Left,  f.Center,     f.Up);   // 왼쪽
-        if (dir.y > 0) return new DiceFaces(f.Up,    f.Right,      7 - f.Center); // 위
-        if (dir.y < 0) return new DiceFaces(f.Down,  f.Right,      f.Center);     // 아래
-        return f;   // 입력 없음
+        if (dir == Vector2Int.right) return new DiceFaces(f.Right, 7 - f.Center, f.Up);
+        if (dir == Vector2Int.left)  return new DiceFaces(f.Left,  f.Center,     f.Up);
+        if (dir == Vector2Int.up)    return new DiceFaces(f.Up,    f.Right,      7 - f.Center);
+        if (dir == Vector2Int.down)  return new DiceFaces(f.Down,  f.Right,      f.Center);
+        return f;   // 방향 없음
     }
 
-    // 차지 스윙: newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다.
-    // 무작위 선택(가운데를 뺀 5면 중 하나 · 회전 0~3)은 부르는 쪽이 한다
+    // 그 방향 칸의 면 (방향 없음이면 가운데)
+    public static int FaceAt(DiceFaces f, Vector2Int dir)
+    {
+        if (dir == Vector2Int.right) return f.Right;
+        if (dir == Vector2Int.left)  return f.Left;
+        if (dir == Vector2Int.up)    return f.Up;
+        if (dir == Vector2Int.down)  return f.Down;
+        return f.Center;
+    }
+
+    // 차지 스윙 (기획서 3-6): newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다.
+    // 무작위 선택(가운데를 뺀 5면 중 하나 · 회전 0~3)은 부르는 쪽이 한다.
+    // 실제 굴림과 회전만 쓰므로 항상 진짜 주사위에서 나올 수 있는 배치가 된다.
     public static DiceFaces ShuffleTo(DiceFaces f, int newCenter, int rotation)
     {
-        if (newCenter < 1 || newCenter > 6) throw new ArgumentOutOfRangeException(nameof(newCenter));
-
         if (newCenter == 7 - f.Center)
-            f = Roll(Roll(f, Vector2Int.up), Vector2Int.up);
+        {
+            // 바닥 면은 두 번 굴려서 올린다
+            f = Roll(f, Vector2Int.up);
+            f = Roll(f, Vector2Int.up);
+        }
         else if (newCenter != f.Center)
-            f = Roll(f, FindDirection(f, newCenter));
+        {
+            // 네 칸 중 newCenter가 있는 방향으로 한 번 굴린다
+            foreach (Vector2Int dir in Directions)
+            {
+                if (FaceAt(f, dir) == newCenter)
+                {
+                    f = Roll(f, dir);
+                    break;
+                }
+            }
+        }
 
         // 시계 방향 1칸: 새 위 = 이전 왼쪽, 새 오른쪽 = 이전 위 (아래 · 왼쪽은 7 - 면으로 따라옴)
         for (int i = 0; i < rotation; i++)
             f = new DiceFaces(f.Center, f.Up, f.Left);
+
         return f;
     }
-
-    // 십자 네 칸 순서 (위 · 오른쪽 · 아래 · 왼쪽)와 그 칸의 면
-    public static readonly Vector2Int[] Directions = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
-    public static int FaceAt(DiceFaces f, Vector2Int dir) { /* 방향 칸의 면, 방향 없음이면 가운데 */ }
-
-    // 네 칸 중 pip이 있는 방향 (없으면 예외)
-    private static Vector2Int FindDirection(DiceFaces f, int pip) { /* Directions를 돌며 FaceAt 비교 */ }
 }
 ```
 
@@ -293,6 +324,18 @@ public static class Dice
 ```
 
 ```csharp
+// 조합 관련 타입과 판정을 이 파일에 모아 둔다 (기획서 3-5)
+
+// 램프 칸 = 역할 (0 광역 공격 · 1 제어 · 2 방어·버프)
+public enum PairRole { Attack, Control, Support }
+
+// 조합 효과 8종 (기획서 3-5, 4-2)
+public enum PairEffectType { ChainBlast, LightningStorm, ChipRain, WallSlam, MarkAll, ShockBarrier, FreeSpin, DoubleDown }
+
+// 십자 칸 안내 (기획서 3-3): 금색 = 지금 치면 조합 완성, 은색 = 치면 다음 십자에 금색 칸이 생김
+public enum CellMark { None, Gold, Silver }
+
+// 조합 1개 = 짝(면 2개) + 효과 1개. 램프 한 칸에 걸린다
 [System.Serializable]
 public struct DicePair
 {
@@ -300,108 +343,213 @@ public struct DicePair
     public int pipB;
     public PairEffectType effect;
 
-    public DicePair(int pipA, int pipB, PairEffectType effect) { this.pipA = pipA; this.pipB = pipB; this.effect = effect; }
-    public bool IsPairOf(int a, int b) => (pipA == a && pipB == b) || (pipA == b && pipB == a);
-    public bool IsSevenSum => pipA + pipB == 7;   // 배너 "SEVEN BREAK!" / "COMBO!"
+    public DicePair(int pipA, int pipB, PairEffectType effect)
+    {
+        this.pipA = pipA;
+        this.pipB = pipB;
+        this.effect = effect;
+    }
+
+    // 순서 상관없이 a · b가 이 짝인지
+    public bool IsPairOf(int a, int b)
+    {
+        if (pipA == a && pipB == b) return true;
+        if (pipA == b && pipB == a) return true;
+        return false;
+    }
+
+    // 합 7이면 배너 "SEVEN BREAK!", 아니면 "COMBO!"
+    public bool IsSevenSum => pipA + pipB == 7;
 }
 
+// 조합 판정 · 램프 · 잭팟 · 새 조합 추첨. MonoBehaviour가 아닌 일반 클래스 (PlayerDice가 만들어서 보관할 예정)
 public class PairTracker
 {
-    private int previousPip;          // 1타 전에 친 면 (= 지금 가운데)
-    private int previousPreviousPip;  // 2타 전에 친 면. 0이면 기록 없음
-    private readonly DicePair[] pairs = new DicePair[3];   // 0 광역 공격 · 1 제어 · 2 방어·버프
-    private readonly bool[] isLampOn = new bool[3];
-    private readonly PairConfig config;
-    private readonly System.Random random;
-    private float lockRemainTime;     // 0보다 크면 잭팟 후 정산 중
+    private PairConfig config;
+    private DicePair[] pairs = new DicePair[3];   // 칸 순서 = PairRole
+    private bool[] isLampOn = new bool[3];
 
-    public bool IsLocked => lockRemainTime > 0f;
-    public float LockRemainTime => lockRemainTime;
-    public int Cycle { get; private set; }          // 0 = 첫 사이클 (합 7 짝)
-    public int PreviousPip => previousPip;
-    public int PreviousPreviousPip => previousPreviousPip;
-    public DicePair GetPair(int slot) => pairs[slot];
-    public bool IsLampOn(int slot) => isLampOn[slot];
+    public int PreviousPip { get; private set; }          // 1타 전에 친 면 (= 지금 가운데)
+    public int PreviousPreviousPip { get; private set; }  // 2타 전에 친 면. 0이면 기록 없음
+    public float LockRemainTime { get; private set; }     // 0보다 크면 잭팟 후 정산 중
+    public int Cycle { get; private set; }                // 0 = 첫 사이클 (합 7 짝)
 
-    // random은 시드를 고정해 같은 추첨을 재현할 때 넘긴다 (짝 · 효과 추첨에 씀)
-    public PairTracker(PairConfig config, System.Random random = null)
+    public bool IsLocked => LockRemainTime > 0f;
+
+    public PairTracker(PairConfig config)
     {
-        this.config = config;   // jackpotLockTime 8초, firstPairs, 역할별 효과 후보
-        this.random = random ?? new System.Random();
+        this.config = config;
     }
 
+    public DicePair GetPair(int slot)
+    {
+        return pairs[slot];
+    }
+
+    public bool IsLampOn(int slot)
+    {
+        return isLampOn[slot];
+    }
+
+    // 판 시작. 시작 가운데 면을 '직전에 친 면'으로 친다 (기획서 3-3 규칙 5)
     public void Reset(int startCenterPip)
     {
-        previousPip = startCenterPip;
-        previousPreviousPip = 0;
-        lockRemainTime = 0f;
+        PreviousPip = startCenterPip;
+        PreviousPreviousPip = 0;
+        LockRemainTime = 0f;
         Cycle = 0;
-        System.Array.Clear(isLampOn, 0, isLampOn.Length);
-        config.firstPairs.CopyTo(pairs, 0);   // 1·6 연쇄 폭발 · 2·5 벽꽝 · 3·4 감전 보호막
+        TurnOffAllLamps();
+
+        // 첫 사이클: 1·6 연쇄 폭발 · 2·5 벽꽝 · 3·4 감전 보호막
+        for (int i = 0; i < pairs.Length; i++)
+            pairs[i] = config.firstPairs[i];
     }
 
-    // 매 프레임 호출. 잠금이 끝나는 순간 UI가 새 조합을 공개한다
+    // 매 프레임 호출. 잠금 시간을 줄인다
     public void Tick(float deltaTime)
     {
-        if (lockRemainTime > 0f) lockRemainTime = System.Math.Max(0f, lockRemainTime - deltaTime);
+        if (LockRemainTime > 0f)
+            LockRemainTime = Mathf.Max(0f, LockRemainTime - deltaTime);
     }
 
-    // 두 번 전 면 + pip이 꺼진 램프의 짝이면 그 칸 번호, 아니면 -1 (금색·은색 칸 계산에도 씀)
+    // 두 번 전 면 + pip이 꺼진 램프의 짝이면 그 칸 번호, 아니면 -1
     public int FindSlot(int twoAgoPip, int pip)
     {
-        if (twoAgoPip == 0 || IsLocked) return -1;
+        if (twoAgoPip == 0 || IsLocked)
+            return -1;
+
         for (int i = 0; i < pairs.Length; i++)
         {
-            if (pairs[i].IsPairOf(twoAgoPip, pip) && isLampOn[i] == false) return i;
+            if (pairs[i].IsPairOf(twoAgoPip, pip) && isLampOn[i] == false)
+                return i;
         }
         return -1;
     }
 
     // 스윙의 첫 타격마다 호출 (헛스윙 포함). 잠금 중에도 기록은 갱신한다.
-    // brokenPair는 잭팟으로 짝을 다시 뽑기 전에 저장한 '이번에 터진 짝' (효과 실행·배너에 이것을 쓴다)
-    public bool TryBreak(int currentPip, bool isHit, out int slot, out DicePair brokenPair, out bool isJackpot)
+    // 조합이 터지면 터진 칸 번호, 아니면 -1. 효과 · 배너에는 GetPair가 아니라 brokenPair를 쓴다 (잭팟이면 짝이 다시 뽑히므로)
+    public int TryBreak(int currentPip, bool isHit, out DicePair brokenPair, out bool isJackpot)
     {
-        slot = isHit ? FindSlot(previousPreviousPip, currentPip) : -1;
-        brokenPair = default;
+        brokenPair = new DicePair();
         isJackpot = false;
 
-        previousPreviousPip = previousPip;
-        previousPip = currentPip;
+        int slot = -1;
+        if (isHit)
+            slot = FindSlot(PreviousPreviousPip, currentPip);
 
-        if (slot < 0) return false;
+        PreviousPreviousPip = PreviousPip;
+        PreviousPip = currentPip;
+
+        if (slot < 0)
+            return -1;
 
         brokenPair = pairs[slot];
         isLampOn[slot] = true;
+
+        // 램프 3개가 다 켜지면 잭팟: 램프 끄고, 잠그고, 새 조합 뽑기
         if (isLampOn[0] && isLampOn[1] && isLampOn[2])
         {
             isJackpot = true;
-            System.Array.Clear(isLampOn, 0, isLampOn.Length);
-            lockRemainTime = config.jackpotLockTime;
+            TurnOffAllLamps();
+            LockRemainTime = config.jackpotLockTime;
             RollPairs();
             Cycle++;
+        }
+        return slot;
+    }
+
+    // 십자 네 칸(Dice.Directions 순서)의 안내를 marks에 채운다.
+    // twoAgoPip = 두 번 전 면. 평소에는 PreviousPreviousPip, 스윙 선딜 중(주사위는 굴렀고 기록은 아직)에는 PreviousPip
+    // 금색과 은색이 겹치면 금색. 네 칸이 모두 은색이면(합 7 짝처럼 어느 쪽이든 되는 경우) 은색은 그리지 않는다.
+    public void GetCellMarks(DiceFaces faces, int twoAgoPip, CellMark[] marks)
+    {
+        int silverCount = 0;
+        foreach (Vector2Int dir in Dice.Directions)
+        {
+            if (IsSilverCell(faces, dir))
+                silverCount++;
+        }
+        bool showSilver = silverCount < Dice.Directions.Length;
+
+        for (int i = 0; i < Dice.Directions.Length; i++)
+        {
+            Vector2Int dir = Dice.Directions[i];
+            int pip = Dice.FaceAt(faces, dir);
+
+            if (FindSlot(twoAgoPip, pip) >= 0)
+                marks[i] = CellMark.Gold;
+            else if (showSilver && IsSilverCell(faces, dir))
+                marks[i] = CellMark.Silver;
+            else
+                marks[i] = CellMark.None;
+        }
+    }
+
+    // 은색 칸: 이 칸을 치면 다음 십자에 금색 칸이 생김. 그때의 두 번 전 면은 지금 가운데다
+    private bool IsSilverCell(DiceFaces faces, Vector2Int dir)
+    {
+        DiceFaces next = Dice.Roll(faces, dir);
+        foreach (Vector2Int nextDir in Dice.Directions)
+        {
+            if (FindSlot(faces.Center, Dice.FaceAt(next, nextDir)) >= 0)
+                return true;
+        }
+        return false;
+    }
+
+    private void TurnOffAllLamps()
+    {
+        for (int i = 0; i < isLampOn.Length; i++)
+            isLampOn[i] = false;
+    }
+
+    // 면 6개를 섞어서 앞에서부터 2개씩 짝 3개로 나누고(직전과 같은 나눔이면 다시 섞음), 칸마다 효과를 하나씩 뽑는다
+    private void RollPairs()
+    {
+        int[] faces = { 1, 2, 3, 4, 5, 6 };
+        Shuffle(faces);
+        while (IsSameSplit(faces))
+            Shuffle(faces);
+
+        for (int slot = 0; slot < pairs.Length; slot++)
+        {
+            PairEffectType effect = config.PickEffect((PairRole)slot, pairs[slot].effect);
+            pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], effect);
+        }
+    }
+
+    // 배열을 무작위로 섞는다 (뒤에서부터 하나씩 앞쪽 아무 칸과 맞바꿈)
+    private void Shuffle(int[] values)
+    {
+        for (int i = values.Length - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            int temp = values[i];
+            values[i] = values[j];
+            values[j] = temp;
+        }
+    }
+
+    // faces를 2개씩 묶은 3쌍이 지금 pairs와 같은 나눔인지 (칸 순서 무시)
+    private bool IsSameSplit(int[] faces)
+    {
+        for (int i = 0; i < faces.Length; i += 2)
+        {
+            if (HasPair(faces[i], faces[i + 1]) == false)
+                return false;
         }
         return true;
     }
 
-    // 금색 칸: 이 칸을 치면 조합 완성. twoAgoPip은 평소 PreviousPreviousPip, 스윙 선딜 중에는 PreviousPip
-    public bool IsGoldCell(DiceFaces faces, Vector2Int dir, int twoAgoPip) => FindSlot(twoAgoPip, Dice.FaceAt(faces, dir)) >= 0;
-    // 은색 칸: 이 칸을 치면 다음 십자에 금색 칸이 생김 (그때의 두 번 전 면 = 지금 가운데)
-    public bool IsSilverCell(DiceFaces faces, Vector2Int dir) { /* Roll한 다음 십자의 네 칸에 FindSlot(faces.Center, 면) >= 0인 칸이 있는지 */ }
-    // 네 칸(Dice.Directions 순서)에 CellMark { None, Gold, Silver }를 채움. 금색 우선, 네 칸 모두 은색이면 은색 숨김
-    public void GetCellMarks(DiceFaces faces, int twoAgoPip, CellMark[] marks) { /* ... */ }
-
-    // 면 6개를 짝 3개로 나누고(직전과 같은 배치 제외), 역할마다 효과를 하나씩 뽑는다
-    private void RollPairs()
+    private bool HasPair(int a, int b)
     {
-        int[] faces = { 1, 2, 3, 4, 5, 6 };
-        do { Shuffle(faces); } while (IsSameSplit(faces));
-        for (int slot = 0; slot < pairs.Length; slot++)
+        foreach (DicePair pair in pairs)
         {
-            PairEffectType effect = config.PickEffect((PairRole)slot, pairs[slot].effect, random);   // 가능하면 직전과 다른 효과
-            pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], effect);
+            if (pair.IsPairOf(a, b))
+                return true;
         }
+        return false;
     }
-    // Shuffle(피셔-예이츠)과 IsSameSplit(지금 pairs와 같은 3쌍인지 비교)은 생략
 }
 ```
 
@@ -518,7 +666,8 @@ public class PairTracker
 |---|---:|---|---:|
 | 최대 체력 | 100 | 판정 | 90° 부채꼴, 2.2m |
 | 이동 속도 | 6 m/s | 기본 스윙 (선딜·판정·후딜) | 0.32초 (0.08·0.06·0.18) |
-| 스윙 중 이동 | 30% | 입력 버퍼 | 0.15초 |
+| | | 스윙 쿨다운 (스윙 시작 → 다음 스윙) | 1초 |
+| 스윙 중 이동 | 30% | 입력 버퍼 | 0.2초 |
 | 대시 거리 / 시간 | 3.5 m / 0.2초 | 차지 (`Shift` + 방향키) 시간 / 차지 중 이동 | 0.6초 / 50% (대시하면 취소) |
 | 대시 무적 / 쿨다운 | 0.15초 / 0.8초 | 차지 스윙 배율 | 무작위 면 × 2 |
 | 피격 무적 | 0.6초 | 환호 스윙 | 차지 0.2초, 지정 면 × 3, 충격파 4m · 30 |
@@ -657,8 +806,8 @@ public class PairTracker
 ```
 Assets/
 ├─ Scripts/      DiceHammer.asmdef (게임 코드 어셈블리)
-│  ├─ Player/   PlayerController · PlayerDice · Dice(DiceFaces) · DicePair · PairTracker · CrossNetView · AimPreview (+ PlayerSwing · PlayerDash)
-│  ├─ Monster/  Enemy(기본) + 적 4종 · PoolManager (+ 보스)
+│  ├─ Player/   PlayerController · PlayerDice · Dice(DiceFaces) · PairTracker(DicePair · enum 포함) · CrossNetView · AimPreview (+ PlayerSwing · PlayerDash)
+│  ├─ Monster/  Enemy(기본) (+ 적 4종 · PoolManager · 보스)
 │  └─ SO/       ScriptableObject 스크립트와 에셋 (PlayerConfig · SwingConfig · FaceData ×6 · PairEffectData ×8
 │               · EnemyData ×4 · WaveData ×7 · BossData · EngraveData ×9 · 각종 Config · ArenaData)
 ├─ Editor/      에디터 도구 (AimPreviewCreator · DefaultFontSetup)
@@ -670,8 +819,8 @@ Assets/
 
 | ScriptableObject | 주요 필드 |
 |---|---|
-| `PlayerConfig` | `maxHealth` 100, `moveSpeed` 6, `swingMoveSpeedRate` 0.3, `dashDistance` 3.5, `dashDuration` 0.2, `dashInvincibleTime` 0.15, `dashCooldown` 0.8, `hurtInvincibleTime` 0.6, `maxBarrierLayers` 3, `waveClearHeal` 10, 카메라 각도(50°·45°)·화면 세로 12(보통 15·넓게 22)·플레이어 중심(넓게일 때 최대 추적 거리 3), `crossCellSize` 0.8(작게 0.6), `crossDimAlpha` 0.55 |
-| `SwingConfig` | `hitRange` 2.2, `hitAngle` 90, `baseSwingDuration` 0.32, `inputBufferTime` 0.15(대시 중이면 대시 끝까지), `aimAssistAngle` 70, `aimAssistExtraRange` 0.8, `chargeTime` 0.6 (`Shift` + 방향키, 방향키 유지만으로는 반복·차지 없음), `chargeMoveSpeedRate` 0.5, `chargeDamageRate` 2, `cheerChargeTime` 0.2, `cheerDamageRate` 3, `cheerShockwaveRadius` 4, `cheerShockwaveDamage` 30 |
+| `PlayerConfig` | `maxHealth` 100, `moveSpeed` 6, `swingMoveSpeedRate` 0.3, `moveAcceleration` 60, `moveDeceleration` 80, `turnSpeed` 1080, `dashDistance` 3.5, `dashDuration` 0.2, `dashInvincibleTime` 0.15, `dashCooldown` 0.8, `hurtInvincibleTime` 0.6, `maxBarrierLayers` 3, `waveClearHeal` 10, 카메라 각도(50°·45°)·화면 세로 12(보통 15·넓게 22)·플레이어 중심(넓게일 때 최대 추적 거리 3), `crossCellSize` 0.8(작게 0.6), `crossDimAlpha` 0.55 |
+| `SwingConfig` | `hitRange` 2.2, `hitAngle` 90, `baseSwingDuration` 0.32, `swingCooldown` 1, `inputBufferTime` 0.2(대시 중이면 대시 끝까지), `aimAssistAngle` 70, `aimAssistExtraRange` 0.8, `chargeTime` 0.6 (`Shift` + 방향키, 방향키 유지만으로는 반복·차지 없음), `chargeMoveSpeedRate` 0.5, `chargeDamageRate` 2, `cheerChargeTime` 0.2, `cheerDamageRate` 3, `cheerShockwaveRadius` 4, `cheerShockwaveDamage` 30 |
 | `FaceData` ×6 | `faceId`, `pip`, `faceType`, `displayName`, `pairColor`, `faceIcon`(색약 대응 아이콘), `damage`, `hitCount`, `swingDuration`, `isEffectOnWhiff`(4만 true), 효과 수치(`markDuration`·`markDamageBonus`·`comboInterval` 0.12·`staggerTime`·`chainCount`·`chainRange`·`chainDamage`·`barrierDuration`·`whiffBarrierDuration` 1.5·`barrierLayers`·`barrierInvincibleTime` 0.3·`knockbackDistance`·`canBreakGuard`·`guardBreakTime` 4·`blastOffset`·`blastRadius`) |
 | `PairEffectData` ×8 | `pairEffectId`, `effectType`, `role`, `displayName`, `icon`, 효과 수치(`chainBlastDamage` 40·`chainBlastRadius` 2·`chainBlastFallbackToHitTargets` true / `stormRadius` 6·`stormDamage` 20 / `rainTargetCount` 3·`rainSearchRange` 8·`rainDelay` 0.5·`rainRadius` 1.5·`rainDamage` 20·`rainStackLifetime` 5 / `wallSlamKnockback` 8·`wallSlamDamage` 40·`wallSlamEnemyCollision` false·`stunTime` 1 / `markAllRadius` 5·`markAllStagger` 0 / `shockBarrierAddLayers` 1·`shockBarrierTime` 6·`shockDuration` 6·`shockRadius` 1.2·`shockDamage` 20 / `freeSpinTime` 2 / `doubleDownHits` 3·`doubleDownRate` 2) |
 | `PairConfig` | `jackpotLockTime` 8, `firstPairs`(1·6 연쇄 폭발, 2·5 벽꽝, 3·4 감전 보호막), 역할별 효과 후보 목록(광역 공격 3 · 제어 2 · 방어·버프 3), 역할 색(금색·보라·연두), `PickEffect(role, previous, random)` |
@@ -703,7 +852,7 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 
 | 주요 스크립트 | 역할 |
 |---|---|
-| `PlayerController` · `PlayerSwing` · `PlayerDash` | 이동·바라보는 방향 / 4방향 면 입력(버튼 액션 `RollUp`·`RollRight`·`RollDown`·`RollLeft`)·버퍼·차지·자동 조준·판정 / 대시·무적 |
+| `PlayerController` · `PlayerSwing` · `PlayerDash` | 이동·바라보는 방향 / 4방향 면 입력(`Roll` 액션 하나, 2D 합성 바인딩의 키를 하나씩 읽음)·버퍼·차지·자동 조준·판정 / 대시·무적 |
 | `PlayerDice` | 플레이어의 `DiceFaces` 상태 보관, 굴린 뒤 `OnRolled` 이벤트. `PairConfig`를 받아 `PairTracker`도 만들어 보관 (조합 기록과 주사위를 한 곳에) |
 | `Dice`(`DiceFaces`) · `PairTracker` · `CheerGauge` | 굴림 규칙 / 조합 판정·램프·잭팟·새 조합 추첨 / 게이지 (모두 MonoBehaviour가 아닌 순수 C#) |
 | `FaceEffectRunner` · `PairEffectRunner` | 면 효과 6종 / 조합 효과 8종 실행 |

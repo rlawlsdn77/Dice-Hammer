@@ -2,7 +2,7 @@
 
 > **목표 문서는 `DiceHammer_게임기획서.md`입니다.** 이 문서는 기획서 기준으로 지금 어디까지 왔는지, 다음에 무엇을 할지, 기획서와 어긋난 곳이 어디인지를 적습니다. 괄호 안의 `3-3` 같은 번호는 기획서 절 번호입니다.
 >
-> 기준 시점: 2026-12-09 · 커밋 `fa13f20` + 커밋 전 변경(12-09 주사위 · 조합 로직, 프로젝트 정리, 결정 3가지. 7절 변경 기록의 "—" 줄)
+> 기준 시점: 2026-12-09 · 커밋 `fa13f20` + 커밋 전 변경(12-09 주사위 · 조합 로직, 프로젝트 정리, 결정 3가지, 조작감 수정. 7절 변경 기록의 "—" 줄)
 > 커밋 메시지가 아니라 **커밋별 실제 변경 파일과 현재 프로젝트(스크립트 · 씬 · 에셋 · 설정)를 직접 확인**해서 작성했습니다.
 > 개발 시작 2026-12-03 (6주 예정) → 지금 1주차. **2주차(12/10~12/16) 플레이테스트(기획서 7)는 Unity 빌드로 합니다.**
 > 코드 이름 · 폴더 구조는 **지금 프로젝트 코드가 기준**이고, 기획서도 그에 맞춰 고쳤습니다 (2026-12-08, 5-1 결정 사항).
@@ -33,17 +33,16 @@
 |---|---|---|---|
 | `Scripts/DiceHammer.asmdef` | 게임 스크립트 어셈블리 (`Scripts/` 아래 전부). 참조: Input System · TextMesh Pro | — | ✅ 처음엔 테스트 어셈블리가 게임 코드를 참조하려고 만듦. 테스트 삭제(2026-12-09) 뒤에도 컴파일 단위로 유지 |
 | `Scripts/Player/Dice.cs` | `DiceFaces`(가운데 · 오른쪽 · 위 3면만 저장, 반대 면 = 7 − 면) + `Dice.Roll(faces, dir)` 순수 함수 + 시작 면 `Dice.Start`(1 · 오른쪽 3 · 위 5) + `Directions`(위 · 오른쪽 · 아래 · 왼쪽) · `FaceAt(faces, dir)` + 차지 섞기 `ShuffleTo(faces, newCenter, rotation)` | `Dice` · `DiceFaces` (3-3, 3-6) | ✅ 굴림 규칙 · 시작 면 · 차지 섞기 기획서와 같음. 차지 스윙 입력 · 무작위 선택은 `PlayerSwing` 작업 때 |
-| `Scripts/Player/DicePair.cs` | 조합 짝 `DicePair`(두 면 + 효과, `IsPairOf` · `IsSevenSum`) + enum `PairRole` · `PairEffectType` | 3-5, 5 | ✅ |
-| `Scripts/Player/PairTracker.cs` | 순수 C#. 두 번 전 면 · 직전 면 기록, 조합 판정 `TryBreak`, 램프 3칸, 잭팟 · 8초 잠금 `Tick`, 새 조합 추첨(15가지 나눔 중 직전 제외 + 역할별 효과), 금색 · 은색 칸 `IsGoldCell` · `IsSilverCell` · `GetCellMarks` + enum `CellMark` | `PairTracker` (3-3, 3-5) | 🟡 로직 ✅. 아직 아무 데서도 쓰지 않음: `PlayerSwing`(타격 순간 호출) · `CrossNetView`(금색 · 은색 칸) · `PairLampView`(램프 UI) 작업 때 연결 |
-| `Scripts/SO/PairConfig.cs` | 잭팟 잠금 8초, 첫 사이클 짝(1·6 연쇄 폭발 · 2·5 벽꽝 · 3·4 감전 보호막), 역할별 효과 후보, `PickEffect`(가능하면 직전과 다른 효과) | `PairConfig` (5) | 🟡 스크립트만. **`.asset`은 아직 없음** (연결할 때 Create → Scriptable Objects → PairConfig). 역할 색(금색 · 보라 · 연두)은 램프 UI 때 추가 |
+| `Scripts/Player/PairTracker.cs` | 조합 관련 전부: enum `PairRole` · `PairEffectType` · `CellMark`, 짝 `DicePair`(두 면 + 효과, `IsPairOf` · `IsSevenSum`), 그리고 일반 클래스 `PairTracker`(두 번 전 면 · 직전 면 기록, 조합 판정 `TryBreak` → 터진 칸 번호 또는 -1, 램프 3칸, 잭팟 · 8초 잠금 `Tick`, 새 조합 추첨(직전과 같은 나눔 제외 + 역할별 효과), 금색 · 은색 칸 `GetCellMarks`) | `PairTracker` (3-3, 3-5) | 🟡 로직 ✅. 아직 아무 데서도 쓰지 않음: `PlayerSwing`(타격 순간 호출) · `CrossNetView`(금색 · 은색 칸) · `PairLampView`(램프 UI) 작업 때 연결 |
+| `Scripts/SO/PairConfig.cs` | 잭팟 잠금 8초, 첫 사이클 짝(1·6 연쇄 폭발 · 2·5 벽꽝 · 3·4 감전 보호막), 역할별 효과 후보, `PickEffect`(가능하면 직전과 다른 효과, `Random.Range`) | `PairConfig` (5) | 🟡 `PairConfig.asset` 있음, 아직 쓰는 곳 없음. 역할 색(금색 · 보라 · 연두)은 램프 UI 때 추가 |
 | `Scripts/Player/PlayerDice.cs` | 주사위 상태 보관(`Dice.Start`에서 시작), `Roll(dir)`에서 굴리고 `OnRolled` 이벤트 발생 | `PlayerDice` (3-3, 5) | ✅ 표시 코드는 `CrossNetView`로 옮김 |
 | `Scripts/Player/CrossNetView.cs` | `OnRolled`를 구독해서 발밑 다섯 칸(TMP)에 숫자 표시. 켜질 때 시작 면을 한 번 그림 | `CrossNetView` (3-3) | 🟡 숫자만. 짝 색 · 아이콘 · 금색/은색 칸 · 튀어오름 · 그리는 순서 없음 |
-| `Scripts/Player/PlayerController.cs` | WASD 이동(CharacterController, `PlayerConfig.moveSpeed`), 방향키 `Roll`(2D Vector) 값을 `Vector2Int`로 바꿔 굴림, 굴림 간격 = `SwingConfig.baseSwingDuration`(0.32초, 마지막 스윙 뒤 지난 시간 `swingElapsedTime`으로 셈), `Facing`(마지막 이동 방향) | `PlayerController` (3-1, 3-2) | 🟡 월드 축 기준 이동, 중력 없음. 스윙은 아직 없음 (굴림 간격만 스윙 시간으로) |
-| `Scripts/Player/AimPreview.cs` | 바닥 부채꼴 Quad를 발밑에 두고 `Facing` 방향으로 돌림. 사거리 · 각도는 `player.swingConfig`(`hitRange` 2.2 · `hitAngle` 90)에서 읽어 Quad 크기 · 셰이더에 넘김 | `AimPreview` (3-4) | 🟡 적 감지(진한 금색), 자동 조준 없음 |
+| `Scripts/Player/PlayerController.cs` | WASD 이동(CharacterController, `PlayerConfig.moveSpeed`, 가속 `moveAcceleration` · 감속 `moveDeceleration`, 스윙 중 `swingMoveSpeedRate`), `body`를 연결하면 바라보는 방향으로 회전(`turnSpeed`), 방향키 `Roll`(2D 합성) 바인딩 키를 하나씩 읽어 굴림(누른 채 다른 키 · 나중에 누른 키 우선), 입력 버퍼 `SwingConfig.inputBufferTime`(0.2초), 굴림 간격 = `SwingConfig.swingCooldown`(1초), 스윙 중 감속 시간 = `baseSwingDuration`(0.32초), `Facing`(마지막 이동 방향, 가속과 상관없이 바로 바뀜) | `PlayerController` (3-1, 3-2) | 🟡 월드 축 기준 이동, 중력 없음. 스윙은 아직 없음 (굴림 간격만 스윙 시간으로). `body`는 아직 비어 있음(캡슐이라 회전이 안 보임) |
+| `Scripts/Player/AimPreview.cs` | 바닥 부채꼴 Quad를 발밑에 두고 `Facing` 방향으로 돌림. 사거리 · 각도는 `player.swingConfig`(`hitRange` 2.2 · `hitAngle` 90)에서 읽어 시작할 때 Quad 크기 · 셰이더에 넘김(플레이 중에 값을 바꾸면 다시 시작해야 반영) | `AimPreview` (3-4) | 🟡 적 감지(진한 금색), 자동 조준 없음 |
 | `Scripts/SO/PlayerConfig.cs` + `PlayerConfig.asset` | 체력 · 피격 무적 · 이동 · 대시 · 카메라 · 십자 크기 수치 (기획서 값) | `PlayerConfig` (4-1, 5) | ✅ 데이터만. 대시 · 카메라 · 체력은 아직 쓰는 코드 없음 (`PlayerStat`을 대체) |
-| `Scripts/SO/SwingConfig.cs` + `SwingConfig.asset` | 판정 · 스윙 시간 · 입력 버퍼 · 자동 조준 · 차지 · 환호 스윙 수치 (기획서 값) | `SwingConfig` (4-1, 5) | ✅ 데이터만. 지금 쓰는 값은 `hitRange` · `hitAngle` · `baseSwingDuration` |
-| `Scripts/Monster/Enemy.cs` | 빈 적 기본 클래스 (`Monster.cs`에서 이름 변경, GUID 유지) | `Enemy` (3-7, 5) | ⬜ 자리만 있음. 씬 캡슐 5개에 붙어 있음. 적 4종이 상속할 예정 |
-| `Scripts/Monster/PoolManager.cs` | Unity 기본 템플릿 (빈 `Start`/`Update`) | `PoolManager` (5) | ⬜ 자리만 있음. **씬 어디에도 붙어 있지 않음** (`Monster_Pool`은 빈 오브젝트). 처음엔 공용 풀, 나중에 종류별 풀로 나눌 예정 |
+| `Scripts/SO/SwingConfig.cs` + `SwingConfig.asset` | 판정 · 스윙 시간 · 입력 버퍼 · 자동 조준 · 차지 · 환호 스윙 수치 (기획서 값) | `SwingConfig` (4-1, 5) | ✅ 데이터만. 지금 쓰는 값은 `hitRange` · `hitAngle` · `baseSwingDuration` · `swingCooldown` · `inputBufferTime` |
+| `Scripts/Monster/Enemy.cs` | 적 기본 클래스. Rigidbody로 플레이어(`player`)를 쫓아가고 `stopDistance` 안이면 멈춤, `EnemyConfig.speed` 사용 | `Enemy` (3-7, 5) | 🟡 이동만. 씬 캡슐 5개에 붙어 있음. 체력 · 공격 · 피격 · 상태 머신 없음. 적 4종이 상속할 예정 |
+| `Scripts/SO/EnemyConfig.cs` + `EnemyConfig.asset` | 적 기본 수치 `maxHp` · `attack` · `speed` | `EnemyData` (4-3, 5) | 🟡 `speed`만 씀. 여러 적이 같이 쓰는 에셋이라 지금 체력은 여기 두지 않음 |
 | `Editor/AimPreviewCreator.cs` | Hierarchy 우클릭 → Dice Hammer → Aim Preview (공격 범위)로 부채꼴 Quad 생성 (콜라이더 제거, 머티리얼 연결, Player 연결) | — | ✅ |
 | `Editor/DefaultFontSetup.cs` | NotoSansKR을 TMP 기본 폰트로 지정 (폰트 에셋이 없으면 자동 생성, 메뉴 Tools → Font) | 한국어 (1) | ✅ TMP Settings에 반영되어 있음 |
 
@@ -104,13 +103,12 @@
 |---|---|---|---|
 | 2 | 이동이 월드 축 기준 `(input.x, 0, input.y)` | **화면 기준** 이동 (3-1) | 입력을 카메라 Y 회전만큼 돌림. `Facing` · 부채꼴도 같이 맞춰짐 (카메라 작업과 같이) |
 | 3 | 원근 카메라, 60° · 방위 0°, 고정 위치 | **정사영 쿼터뷰** 50° · 방위 45°, 화면 세로 약 12m, 플레이어 중심 추적 (3-2) | 카메라 설정 + 추적 스크립트 (`LateUpdate`). 수치는 `PlayerConfig`에 있음 |
-| 4 | 방향키 = 주사위만 굴림. 굴림 간격 0.32초(`SwingConfig.baseSwingDuration`), 간격 안의 입력은 버림 | 방향키 = **그 면으로 즉시 스윙 1번**, 스윙 중 0.15초 버퍼 (3-1) | `PlayerSwing` (스윙 단계 · 입력 버퍼 · 스윙 중 이동 30%) |
+| 4 | 방향키 = 주사위만 굴림. 굴림 간격 0.32초(`SwingConfig.baseSwingDuration`), 그 안에 누른 키는 1초 버퍼에 넣었다가 간격이 끝나면 굴림 | 방향키 = **그 면으로 즉시 스윙 1번**, 스윙 중 1초 버퍼 (3-1) | `PlayerSwing` (스윙 단계 · 판정). 버퍼 · 스윙 중 이동 30%는 `PlayerController`에 있음 |
 | 7 | `FaceData` ×6 없음 | 면마다 피해 · 효과 수치 (4-2, 5) | 면 효과 작업 때 |
 | 15 | 중력 없음 (Y 이동 없음) | — | 아레나가 평면이면 그대로 둬도 됨. 높이 차이가 생기면 추가 |
 | 16 | 입력 템플릿 액션 `Jump`(Space) · `Sprint`(Left Shift) 등이 남아 있음 | `Space` = 대시, `Shift` + 방향키 = 차지 (3-1) | 대시 · 차지 작업 때 액션 정리 (`Dash` · `Charge`) |
-| 11 | `Roll`이 2D Vector 합성(Value)이라 방향키를 누른 채 다른 방향키를 누르면 굴림이 안 됨, 동시 입력 시 `(1, 1)` 같은 대각선 값 | 동시에 누르면 나중에 누른 키 우선 (3-1) | **버튼 액션 4개로 결정** (2026-12-09, 5-1): `RollUp` · `RollRight` · `RollDown` · `RollLeft`. `PlayerSwing` 작업 때 `Roll`을 바꿈 (2026-12-08에 버튼 4개로 나눴다가 `Roll` 하나로 되돌린 적 있음) |
 
-## 3-2. 해결됨 (2026-12-08, `b8df92f`)
+## 3-2. 해결됨 (2026-12-08 `b8df92f` · 12-09)
 
 > 확인한 것: 배치 모드 컴파일 오류 없음, `DiceTests` 4개 통과. 아직 확인 안 한 것: 에디터에서 씬을 열어 컴포넌트 연결 · 십자 크기 · 부채꼴 색을 눈으로 보고, 플레이해서 방향키 굴림 확인.
 
@@ -122,6 +120,7 @@
 | 7 | `PlayerStat` 하나 (체력 300/500 · 속도 10 · 쿨다운 1) | `PlayerConfig` · `SwingConfig` (기획서 값). `PlayerStat.cs/.asset`은 `PlayerConfig`로 이름 변경(GUID 유지). 이동 속도 10 → 6, 굴림 간격 1초 → 0.32초 |
 | 10 | 단위 테스트 없음 | `DiceHammer.asmdef` + `Tests/EditMode` 테스트 4개 |
 | 12 | 십자 칸 1.5m, 전체 약 4.7m | `DiceUI` 배율 0.533 → 칸 0.8m, 가운데 칸을 발밑 정중앙으로 |
+| 11 | `Roll`이 2D Vector 합성(Value)이라 방향키를 누른 채 다른 방향키를 누르면 굴림이 안 됨, 동시 입력 시 대각선 값 | `Roll` 하나는 유지하고 바인딩 키를 하나씩 읽음. 나중에 누른 키가 버퍼를 덮어써서 우선 (12-09) |
 | 13 | `Mat_AimFan` 파란색, 채움 알파 0.78 | 셰이더 기본값(노란색 · 0.25)으로 |
 | 14 | 플레이어 CapsuleCollider 중복, `DiceQuad` 5개 MeshCollider | 6개 모두 제거 |
 | — | `AimPreview` 사거리 · 각도가 컴포넌트에 있음 | `SwingConfig.hitRange` · `hitAngle`에서 읽음 |
@@ -144,7 +143,7 @@
 | 4 | 화면 기준 이동 + `Facing` 8방향 | 3-1, 3-4 | 카메라와 같이 |
 | 5 | **`CrossNetView`**: 다섯 칸(받침 · 짝 색 · 아이콘 · 숫자 · 테두리), 카메라 방위로 고정, 가운데 칸 0.15초 튀어오름 | 3-3 | 🟡 숫자 표시 · 칸 0.8m · `OnRolled` 구독은 됨. 짝 색: 1·6 빨강, 2·5 주황, 3·4 파랑 |
 | 6 | Render Objects 순서 설정 (`CrossNet` → `Player` 실루엣 → `Telegraph`) + 레이어 추가 | 3-3, 3-7 | |
-| 7 | **`PlayerSwing`**: 방향키 → 그 면으로 스윙, 선딜 0.08 · 판정 0.06 · 후딜 0.18, 스윙 중 이동 30%, 입력 버퍼 0.15초, 헛스윙도 굴림 | 3-1, 3-4, 4-1 | SO 분리(`PlayerConfig` · `SwingConfig`) ✅. 방향키는 버튼 액션 4개로 바꾸고(3-#11), 방향키 입력을 `PlayerController`에서 `PlayerSwing`으로 옮김. 스윙 시작 때 `PlayerDice.Roll`, 판정 순간 `PlayerDice`의 `PairTracker.TryBreak` 호출 |
+| 7 | **`PlayerSwing`**: 방향키 → 그 면으로 스윙, 선딜 0.08 · 판정 0.06 · 후딜 0.18, 스윙 중 이동 30%, 입력 버퍼 1초, 헛스윙도 굴림 | 3-1, 3-4, 4-1 | SO 분리(`PlayerConfig` · `SwingConfig`) ✅. 방향키 키별 읽기 · 1초 버퍼 · 스윙 중 이동 30%는 `PlayerController`에 먼저 넣음 ✅ (스윙 시간 = `baseSwingDuration`). 남은 것: 이 부분을 `PlayerSwing`으로 옮기고 선딜 · 판정 · 후딜 단계, 스윙 시작 때 `PlayerDice.Roll`, 판정 순간 `PlayerDice`의 `PairTracker.TryBreak` 호출 |
 | 8 | `Enemy` 레이어 + **자동 조준** (`AimAssist` 순수 함수: ±70°, 사거리 안 적 우선 · 없으면 사거리 + 0.8m) | 3-4, 4-1 | `AimPreview`와 `PlayerSwing`이 같은 함수를 씀 |
 | 9 | 부채꼴 판정(90°, 2.2m) + 피해 + 부채꼴 진한 금색 | 3-4 | `MaterialPropertyBlock`으로 `_Color` 변경 |
 | 10 | 적 1종 **칩 경비원** `ChipGuard : Enemy` (걸어와서 곤봉, 예고 0.5초) + `Enemy` 기본 클래스(상태 머신) | 3-7, 4-3 | `Enemy.cs`(빈 클래스, 씬 캡슐에 붙어 있음)를 채움. 이동은 **CharacterController**로 플레이어를 직접 쫓고, 넉백 · 벽 충돌도 같은 `Move`로 처리 (5-1). 씬 캡슐의 CapsuleCollider는 CharacterController로 바꿈. `PoolManager` 공용 풀은 웨이브(2단계) 때 구현 |
@@ -191,7 +190,7 @@
 | 스탯 SO | **기획서대로 분리** (`PlayerConfig` · `SwingConfig` · `FaceData` ×6 …) | 3-#7, 4절 7번 |
 | 발밑 십자 그리는 방식 | **월드 공간 오브젝트 + Render Objects** | 기획서 3-3 · 5절 수정 ("데칼" 표현 삭제) |
 | `Mat_AimFan` 파란색 | **시험용. 노란색으로 되돌림** | 3-#13, 4절 2번 |
-| 방향키 입력 방식 (12-09) | **버튼 액션 4개** (`RollUp` · `RollRight` · `RollDown` · `RollLeft`), 받는 곳은 `PlayerSwing` | 누른 채 다른 방향키 누르기 · 나중에 누른 키 우선(3-1) · 입력 버퍼 · `Shift` 차지를 처리하려고. 3-#11, 4절 7번, 기획서 5절 |
+| 방향키 입력 방식 (12-09 → 12-09 수정) | **`Roll` 액션 하나 유지** (2D 합성 바인딩), 코드에서 바인딩 키를 하나씩 읽음 (`wasPressedThisFrame` + 부분 이름 up · down · left · right) | 액션은 바인딩에 묶어 두고(12-08 되돌림), 누른 채 다른 방향키 누르기 · 나중에 누른 키 우선(3-1) · 입력 버퍼를 처리. 처음 결정한 버튼 액션 4개는 취소. 게임패드 `ABXY`도 같은 액션에 합성 바인딩으로 추가하면 됨 |
 | `PairTracker` 보관 위치 (12-09) | **`PlayerDice`** (`PairConfig`를 받아 만들고 보관) | 새 매니저 없이 주사위와 조합 기록을 한 곳에. `CrossNetView` · 램프 UI는 `PlayerDice`만 봄. 4절 13번, 기획서 5절 |
 | 적 이동 방식 (12-09) | **CharacterController** (플레이어를 직접 쫓음, NavMesh 안 씀) | 평평한 팔각형 아레나라 길 찾기가 거의 필요 없고, 넉백 · 벽꽝 충돌을 같은 `Move`로 처리. 4절 10번, 기획서 5절. 그래서 AI Navigation 패키지도 제거 |
 
@@ -249,3 +248,7 @@
 | 2026-12-09 | — | 결정 3가지(5-1): 방향키 = 버튼 액션 4개(`PlayerSwing`이 받음), `PairTracker`는 `PlayerDice`가 보관, 적 이동 = CharacterController. 기획서 5절 주요 스크립트 표 반영. 적 이동에 NavMesh를 안 쓰므로 AI Navigation 패키지 제거 (제거 직후 HierarchyDecorator가 아이콘 목록을 다시 만들며 NullReferenceException 1번, 다음 리로드부터는 안 남) |
 | 2026-12-09 | — | 문서 검수 반영: 기획서 3-5 `PairTracker` 예시에 `random` 필드, 5절 `PickEffect(role, previous, random)` · 폴더 트리 `Player/`(`DicePair` · `PairTracker` · `CrossNetView`), 이 문서 기준 시점 · 1단계 진행 수 갱신. 기획서 그림 3장을 지금 용어로 다시 만들어 `Assets/Doc/DiceHammer_images/`에 넣음, 원본 없는 `10_prototype_screen.png` 참조 삭제 |
 | 2026-12-09 | — | 기획서 그림 원본(HTML 4개 + `render_images.ps1`)을 저장소 밖 기획 폴더에서 `Assets/Doc/DiceHammer_source~/`로 옮겨 옴 (앞으로 그림은 저장소 안에서만 고침). `02_crossnet_hud` 고침: 세븐 램프 → 조합 램프(칸마다 짝 · 효과 이름, 역할 색 금색 · 보라 · 연두), 금색 칸 설명 = 지금 치면 조합 완성(두 번 전 1 + 6). 기획서 3-3 십자 표시 끝에 이 그림 추가 |
+| 2026-12-09 | — | 조작감 수정: 방향키를 누른 채 다른 방향키를 눌러도 굴림(`Roll` 액션 하나는 유지, 2D 합성 바인딩의 키를 하나씩 읽음 · 나중에 누른 키 우선), 스윙 중 입력 버퍼 0.15초 → **1초**(기획서 3-1 · 4-1 · 5 같이 수정), 이동 가속 60 · 감속 80 m/s², 스윙 중 이동 30%, 모델 회전(`body` 연결 시, 초당 1080°). `PlayerConfig`에 `moveAcceleration` · `moveDeceleration` · `turnSpeed` 추가 |
+| 2026-12-09 | — | 스윙 쿨다운 분리: `SwingConfig.swingCooldown` 1초 추가. 다음 스윙은 쿨다운으로 막고(입력 버퍼도 쿨다운이 끝날 때 씀), 스윙 중 이동 30%는 그대로 `baseSwingDuration`(0.32초) 동안만. 기획서 3-1 · 4-1 · 5 반영 |
+| 2026-12-09 | — | 입력 버퍼 1초 → 0.2초: 버퍼가 쿨다운(1초)만큼 길어서 스윙 직후에 누른 키가 거의 1초 뒤 이동 중에 갑자기 나갔음. 이제 쿨다운이 끝나기 0.2초 전부터 누른 키만 씀. 기획서 3-1 · 4-1 · 5 반영 |
+| 2026-12-09 | — | `Scripts/` 정리(주니어 레벨 문법으로): 빈 `PoolManager.cs` 삭제(웨이브 작업 때 다시 만듦), `DicePair.cs`를 `PairTracker.cs`에 합침. `PairTracker` · `PairConfig`는 `System.Random` 주입 대신 `Random.Range`, `TryBreak`는 out 3개 → 터진 칸 번호 반환, 중복 필드+프로퍼티를 자동 프로퍼티로. `Dice`는 `new(...)` 축약 · 예외 던지기 · `FindDirection` 제거. `AimPreview`는 `Reset` · `OnValidate` · `MaterialPropertyBlock` 대신 `Start`에서 한 번 설정. `Enemy`는 안 쓰는 using 2개 제거 · `Player` → `player`(`FormerlySerializedAs`로 씬 연결 유지). `EnemyConfig`에서 `hp`(적마다 바뀌는 값) · `maxSpeed`(안 씀) 제거. 기획서 3-3 · 3-5 코드 예시를 실제 코드로 교체, 5절 폴더 트리 수정 |

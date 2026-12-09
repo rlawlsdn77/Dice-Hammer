@@ -15,7 +15,8 @@ MonoBehaviour:
   hitRange: 2.2
   hitAngle: 90
   baseSwingDuration: 0.32
-  inputBufferTime: 0.15
+  swingCooldown: 1
+  inputBufferTime: 0.2
   aimAssistAngle: 70
   aimAssistExtraRange: 0.8
   chargeTime: 0.6
