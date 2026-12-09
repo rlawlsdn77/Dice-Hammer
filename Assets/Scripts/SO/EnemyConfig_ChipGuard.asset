@@ -10,8 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0460cfe558092bb42b95dde41a0929c4, type: 3}
-  m_Name: EnemyConfig
+  m_Name: EnemyConfig_ChipGuard
   m_EditorClassIdentifier: DiceHammer::EnemyConfig
-  maxHp: 100
-  attack: 5
+  maxHp: 60
+  attack: 10
   speed: 3.5
+  attackRange: 1.2

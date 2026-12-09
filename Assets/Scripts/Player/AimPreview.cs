@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 public class AimPreview : MonoBehaviour
 {
     [SerializeField] private PlayerController player;   // 사거리 · 각도는 player.swingConfig에서 읽음
-    [SerializeField] private float heightOffset = 0.02f; // 바닥 위로 살짝 띄워 깜빡임(z-fighting) 방지
+    [SerializeField] private float heightOffset = 0.02f; // 바닥 위로 살짝 띄워 깜빡임(z-fighting) 방지. 십자(DiceUI, 발 + 0.04m)보다 아래
 
     private void Start()
     {

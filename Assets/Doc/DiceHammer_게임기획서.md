@@ -14,7 +14,7 @@
 | 장르 · 시점 | 웨이브 아레나 액션 로그라이트 + 주사위 회전 · 3D 고정 쿼터뷰 (카메라 회전 없음) |
 | 플랫폼 · 엔진 | PC (Windows x64) / Steam · Unity 6.3 LTS + URP |
 | 한 판 | 아레나 1개, 7웨이브 (7웨이브째 보스 '딜러'), **12~15분** |
-| 조작 · 언어 | 키보드 (`WASD` 이동·조준 · `↑↓←→` 칠 면 고르기 + 즉시 스윙 · `Shift` + 방향키 차지 · `Space` 대시 · `Tab` 면 정보) · 한국어 (영어는 출시 후) |
+| 조작 · 언어 | 키보드 (`WASD` 이동·조준 · `↑↓←→` 칠 면 고르기 + 즉시 스윙 · `Shift` + 방향키 차지 · `Space` 대시 · `Tab` 면 정보 · `Esc` 일시정지) · 한국어 (영어는 출시 후) |
 | 목표 이용자 | 액션 로그라이트를 즐기는 20~30대 PC 게이머 (하데스, 브로테이토 경험자) |
 
 **경험 목표:** 머릿속으로 주사위를 굴리는 0.5초가 그대로 손맛이 되는 액션. **운에 맡기는 주사위가 아니라 손으로 돌리는 주사위**입니다. **내가 치는 면은 무작위가 아닙니다** (차지 스윙만 예외). 무작위인 것은 조합 짝·효과 추첨(잭팟마다, 램프에 미리 공개), 스폰 위치, 각인소 진열, 보스 주사위입니다.
@@ -37,7 +37,7 @@
 |---|---|---|---|
 | 심판 주사위 (굴림 규칙 / 면 상태 / 보관) / 주사위 눈(1~6) | `Dice` / `DiceFaces` / `PlayerDice` / `pip` | 면 효과 (1 표식 ~ 6 폭발) | `FaceType` |
 | 십자 전개도 (발밑 HUD) | `CrossNetView` | 고른 면의 방향 (↑→↓←) / 바라보는 방향 | `Vector2Int` (위 `(0,1)` · 아래 `(0,-1)` · 오른쪽 `(1,0)` · 왼쪽 `(-1,0)`) / `Facing` |
-| 적 (기본 클래스) | `Enemy` (적 4종이 상속) | 오브젝트 풀 | `PoolManager` |
+| 적 (기본 클래스) | `Enemy` (적 4종이 상속) | 오브젝트 풀 (적) | `EnemyPool` |
 | 스윙 / 헛스윙 | `Swing` / `isWhiff` | 차지 스윙 "굴려라!" / 환호 스윙 | `SwingType.Charge` / `SwingType.Cheer` |
 | 조합 (합 7이면 세븐 브레이크) / 램프 / 잭팟 | `PairBreak` / `PairLamp` / `Jackpot` | 관중 환호 게이지 | `CheerGauge` |
 | 조합 효과 (8종) / 역할 (3칸) | `PairEffectType` / `PairRole` | 화면 밖 적 표시 / 면 정보 패널 | `OffscreenIndicator` / `FaceInfoPanel` |
@@ -807,9 +807,9 @@ public class PairTracker
 Assets/
 ├─ Scripts/      DiceHammer.asmdef (게임 코드 어셈블리)
 │  ├─ Player/   PlayerController · PlayerDice · Dice(DiceFaces) · PairTracker(DicePair · enum 포함) · CrossNetView · AimPreview (+ PlayerSwing · PlayerDash)
-│  ├─ Monster/  Enemy(기본) (+ 적 4종 · PoolManager · 보스)
+│  ├─ Monster/  Enemy(기본) · EnemyPool (+ 적 4종 · 보스)
 │  └─ SO/       ScriptableObject 스크립트와 에셋 (PlayerConfig · SwingConfig · FaceData ×6 · PairEffectData ×8
-│               · EnemyData ×4 · WaveData ×7 · BossData · EngraveData ×9 · 각종 Config · ArenaData)
+│               · EnemyConfig ×4 · WaveData ×7 · BossData · EngraveData ×9 · 각종 Config · ArenaData)
 ├─ Editor/      에디터 도구 (AimPreviewCreator · DefaultFontSetup)
 ├─ Art/         Material · Shader · UI(UXML · PanelSettings) · 외부 에셋
 ├─ Fonts/       NotoSansKR
@@ -823,10 +823,10 @@ Assets/
 | `SwingConfig` | `hitRange` 2.2, `hitAngle` 90, `baseSwingDuration` 0.32, `swingCooldown` 1, `inputBufferTime` 0.2(대시 중이면 대시 끝까지), `aimAssistAngle` 70, `aimAssistExtraRange` 0.8, `chargeTime` 0.6 (`Shift` + 방향키, 방향키 유지만으로는 반복·차지 없음), `chargeMoveSpeedRate` 0.5, `chargeDamageRate` 2, `cheerChargeTime` 0.2, `cheerDamageRate` 3, `cheerShockwaveRadius` 4, `cheerShockwaveDamage` 30 |
 | `FaceData` ×6 | `faceId`, `pip`, `faceType`, `displayName`, `pairColor`, `faceIcon`(색약 대응 아이콘), `damage`, `hitCount`, `swingDuration`, `isEffectOnWhiff`(4만 true), 효과 수치(`markDuration`·`markDamageBonus`·`comboInterval` 0.12·`staggerTime`·`chainCount`·`chainRange`·`chainDamage`·`barrierDuration`·`whiffBarrierDuration` 1.5·`barrierLayers`·`barrierInvincibleTime` 0.3·`knockbackDistance`·`canBreakGuard`·`guardBreakTime` 4·`blastOffset`·`blastRadius`) |
 | `PairEffectData` ×8 | `pairEffectId`, `effectType`, `role`, `displayName`, `icon`, 효과 수치(`chainBlastDamage` 40·`chainBlastRadius` 2·`chainBlastFallbackToHitTargets` true / `stormRadius` 6·`stormDamage` 20 / `rainTargetCount` 3·`rainSearchRange` 8·`rainDelay` 0.5·`rainRadius` 1.5·`rainDamage` 20·`rainStackLifetime` 5 / `wallSlamKnockback` 8·`wallSlamDamage` 40·`wallSlamEnemyCollision` false·`stunTime` 1 / `markAllRadius` 5·`markAllStagger` 0 / `shockBarrierAddLayers` 1·`shockBarrierTime` 6·`shockDuration` 6·`shockRadius` 1.2·`shockDamage` 20 / `freeSpinTime` 2 / `doubleDownHits` 3·`doubleDownRate` 2) |
-| `PairConfig` | `jackpotLockTime` 8, `firstPairs`(1·6 연쇄 폭발, 2·5 벽꽝, 3·4 감전 보호막), 역할별 효과 후보 목록(광역 공격 3 · 제어 2 · 방어·버프 3), 역할 색(금색·보라·연두), `PickEffect(role, previous, random)` |
+| `PairConfig` | `jackpotLockTime` 8, `firstPairs`(1·6 연쇄 폭발, 2·5 벽꽝, 3·4 감전 보호막), 역할별 효과 후보 목록(광역 공격 3 · 제어 2 · 방어·버프 3), `PickEffect(role, previous)`(가능하면 직전과 다른 효과, `Random.Range`). 역할 색(금색·보라·연두)은 램프 UI 작업 때 추가 |
 | `CheerConfig` | `maxCheer` 100, `killCheer` 1, `eliteKillCheer` 5, `pairBreakCheer` 5, `jackpotCheer` 20, `oneShotCheer` 10 |
 | `HitFeelConfig` | 단계별(`Normal`·`Charge`·`PairBreak`·`Jackpot`·`Cheer`) `hitStopTime`·`shakeStrength`·`hitSound`, `hurtHitStopTime` 0.06, `shakeDuration` 0.15 |
-| `EnemyData` ×4 | `enemyId`, `enemyType`, 체력·속도·공격 피해·예고 시간·공격 간격·사거리, `guardAngle`·`guardDamageRate`(방패병), `dashSpeed`·`dashDistance`·`barrierStunTime` 2.5·`stunDamageBonus` 0.5·`wallStunTime` 1.5(굴리개), `pipChangeInterval` 4·`eliteOneShotRate` 0.5(경호원), 칩·점수, 엘리트 배율(체력 2.5 · 공격 1.5 · `eliteStatusRate` 0.5) |
+| `EnemyConfig` ×4 (적 종류마다 1개, 예: `EnemyConfig_ChipGuard`) | 지금: `maxHp` · `attack` · `speed` · `attackRange`(멈춰서 공격하는 거리). 기능을 만들 때 추가: `enemyId`, `enemyType`, 예고 시간 · 공격 간격, `guardAngle`·`guardDamageRate`(방패병), `dashSpeed`·`dashDistance`·`barrierStunTime` 2.5·`stunDamageBonus` 0.5·`wallStunTime` 1.5(굴리개), `pipChangeInterval` 4·`eliteOneShotRate` 0.5(경호원), 칩·점수, 엘리트 배율(체력 2.5 · 공격 1.5 · `eliteStatusRate` 0.5) |
 | `WaveData` ×7 | `waveId`, `waveIndex`, `WaveGroup` 목록(적·수, `eliteCount`, `startWhenAliveAtMost` 3), `groupGap`(묶음 간격 초), `emptyWait` 3, `spawnStagger` 0.4, `clearChip`, `isBossWave` |
 | `BossData` · `BossPatternData` ×3 | `bossId`(`BOSS_DEALER`), 4-5의 수치(`weaknessDamageRate` 3·`weaknessStaggerTime` 2·`armorDamageRate` 0.5·`maxSummonedRollers` 6 포함) / `patternType`, `lowPip`·`highPip`, 숫자별 강도(원 개수, 투척 횟수, 소환 수, 돌진 여부) |
 | `EngraveData` ×9 | `engraveId`, `displayName`, 대상(`FaceType` 또는 `PairRole`), `levels[2]`(가격, `StatModifier` 목록: statType · 연산 · 값) |
@@ -860,7 +860,7 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 | `FaceInfoPanel` · `OffscreenIndicator` | 면 정보 패널 (간단히·자세히·끄기) / 화면 밖 적 표시 |
 | `HitFeel` | `HitStop(time)` · `Shake(strength)` 두 함수 (타격감 5단계) |
 | `Enemy` + 4종(`Enemy` 상속) · `DealerBoss` | 적 AI (상태 머신, **CharacterController**로 플레이어를 직접 쫓음 · 넉백과 벽 충돌도 같은 `Move`로 처리, NavMesh는 쓰지 않음) / 보스 사이클 |
-| `PoolManager` | 오브젝트 풀. 처음에는 공용 풀 하나(적 · 이펙트 · 칩 등)로 만들고, 나중에 종류별 풀로 나눔 |
+| `EnemyPool` | 적 오브젝트 풀. 미리 만들어 꺼 두고 `Get(위치)`로 꺼내고 `Return(적)`으로 돌려놓음 (모자라면 하나 더 만듦). 이펙트 · 칩 풀은 필요할 때 종류별로 따로 |
 | `WaveManager` · `RunManager` · `EngraveShop` | 스폰·묶음 / 판 흐름·`RunState` / 각인 구매 |
 
 - **판 상태 `RunState`** (저장하지 않음): 웨이브 번호, 체력, 칩, 점수, 환호 게이지, 조합 짝 3개·효과·램프·잠금 남은 시간·회차, 주사위 면 상태(`DiceFaces`), 버프(더블 다운 남은 타수, 대시 무제한 시간), 보유 각인과 단계, 면별 사용 횟수, 조합·잭팟 횟수, 처치 수.

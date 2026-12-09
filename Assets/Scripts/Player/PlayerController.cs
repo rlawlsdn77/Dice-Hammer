@@ -52,8 +52,9 @@ public class PlayerController : MonoBehaviour
         Vector3 inputDir = new Vector3(input.x, 0f, input.y);
         bool hasInput = inputDir.sqrMagnitude > 0.01f;
 
-        // 조준은 가속과 상관없이 바로 바뀐다 (멈춰도 마지막 방향 유지)
-        if (hasInput)
+        // 조준은 가속과 상관없이 바로 바뀐다 (멈춰도 마지막 방향 유지).
+        // 스윙 중에는 이동해도 돌지 않는다 (기획서 3-4)
+        if (hasInput && IsSwinging == false)
             Facing = inputDir.normalized;
 
         // 스윙 중에는 느리게

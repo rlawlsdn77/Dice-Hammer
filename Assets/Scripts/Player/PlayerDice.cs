@@ -13,7 +13,6 @@ public class PlayerDice : MonoBehaviour
     public void Roll(Vector2Int dir)
     {
         Faces = Dice.Roll(Faces, dir);
-        Debug.Log($"Roll {dir} → {Faces.Center}");
 
         if (OnRolled != null)
             OnRolled(Faces);

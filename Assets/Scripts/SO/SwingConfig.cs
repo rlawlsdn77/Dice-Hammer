@@ -14,7 +14,7 @@ public class SwingConfig : ScriptableObject
     public float inputBufferTime = 0.2f;       // 쿨다운이 끝나기 이 시간 전부터 누른 키만 기억했다가 씀 (대시 중이면 대시 끝까지)
 
     [Header("자동 조준")]
-    public float aimAssistAngle = 70f;         // 앞쪽 ±각도
+    public float aimAssistAngle = 70f;         // 앞쪽 +/- 각도
     public float aimAssistExtraRange = 0.8f;   // 사거리 안에 적이 없을 때 더 보는 거리
 
     [Header("차지 스윙 (Shift + 방향키)")]
