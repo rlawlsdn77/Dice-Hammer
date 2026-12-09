@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 public class EnemyPool : MonoBehaviour
 {
     [SerializeField] private GameObject enemyPrefab;
-    [SerializeField] private int poolCount = 50;         // 처음에 만들어 둘 수. 모자라면 하나씩 더 만든다
+    [SerializeField] private int poolCount = 30;         // 처음에 만들어 둘 수. 모자라면 하나씩 더 만든다
     [SerializeField] private float testSpawnRadius = 8f; // 테스트 키 O: 풀 위치에서 이 반지름 안에 꺼냄
 
     private Queue<Enemy> waitingEnemies = new Queue<Enemy>();  // 꺼져서 기다리는 적
@@ -67,12 +67,14 @@ public class EnemyPool : MonoBehaviour
 
         if (Keyboard.current.oKey.wasPressedThisFrame)
         {
+            // 반지름이 testSpawnRadius 만큼의 원 내에 무작위 Vector2 값을 반환하여 해당 위치에 Get을 진행한다.
             Vector2 offset = Random.insideUnitCircle * testSpawnRadius;
             Get(transform.position + new Vector3(offset.x, 0f, offset.y));
         }
 
         if (Keyboard.current.pKey.wasPressedThisFrame && activeEnemies.Count > 0)
         {
+            // activeEnemies에서 마지막으로 스폰된 Enemy를 Return한다.
             Enemy lastEnemy = activeEnemies[activeEnemies.Count - 1];
             Return(lastEnemy);
         }

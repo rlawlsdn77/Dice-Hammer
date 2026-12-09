@@ -12,25 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a41fd3f12f4552f47a46a86b43b7db8d, type: 3}
   m_Name: PlayerConfig
   m_EditorClassIdentifier: DiceHammer::PlayerConfig
-  maxHealth: 100
-  hurtInvincibleTime: 0.6
-  maxBarrierLayers: 3
-  waveClearHeal: 10
   moveSpeed: 6
   swingMoveSpeedRate: 0.3
   moveAcceleration: 60
   moveDeceleration: 80
   turnSpeed: 1080
-  dashDistance: 3.5
-  dashDuration: 0.2
-  dashInvincibleTime: 0.15
-  dashCooldown: 0.8
   cameraPitch: 50
   cameraYaw: 45
-  viewHeight: 12
-  viewHeightNormal: 15
-  viewHeightWide: 22
-  wideMaxFollowDistance: 3
+  viewHeight: 15
   crossCellSize: 0.8
-  crossCellSizeSmall: 0.6
-  crossDimAlpha: 0.55

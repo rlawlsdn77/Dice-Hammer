@@ -2,7 +2,7 @@
 
 > **목표 문서는 `DiceHammer_게임기획서.md`입니다.** 이 문서는 기획서 기준으로 지금 어디까지 왔는지, 다음에 무엇을 할지, 기획서와 어긋난 곳이 어디인지를 적습니다. 괄호 안의 `3-3` 같은 번호는 기획서 절 번호입니다.
 >
-> 기준 시점: 2026-12-09 · 커밋 `37c3a21` + 커밋 전 변경(적 풀 · 적 이동 CharacterController 전환 등. 7절 변경 기록의 "—" 줄)
+> 기준 시점: 2026-12-09 · 커밋 `d07e75a` + 커밋 전 변경(카메라 · 데드존 · 화면 기준 이동 · 십자 재배치. 7절 변경 기록의 "—" 줄)
 > 커밋 메시지가 아니라 **커밋별 실제 변경 파일과 현재 프로젝트(스크립트 · 씬 · 에셋 · 설정)를 직접 확인**해서 작성했습니다.
 > 개발 시작 2026-12-03 (6주 예정) → 지금 1주차. **2주차(12/10~12/16) 플레이테스트(기획서 7)는 Unity 빌드로 합니다.**
 > 코드 이름 · 폴더 구조는 **지금 프로젝트 코드가 기준**이고, 기획서도 그에 맞춰 고쳤습니다 (2026-12-08, 5-1 결정 사항).
@@ -15,13 +15,13 @@
 |---|---|---|
 | 엔진 · 렌더 | Unity 6000.3.15f1 · URP 17.3.0 (PC_RPAsset 사용) | Unity 6.3 LTS + URP (1) |
 | 씬 | `Assets/Scenes/Dice.unity` 1개 (시험용, 빌드 목록에도 이것만 있음) | `Title` · `Arena` (5) |
-| 카메라 | **원근**(FOV 60), 내려다보는 각 60° · 방위 0°, 위치 고정 (추적 없음) | 정사영 쿼터뷰 50° · 45°, 화면 세로 12m, 플레이어 추적 (3-2) |
+| 카메라 | ✅ 정사영 쿼터뷰 50° · 45°, 화면 세로 15m, 데드존(8m × 4.5m) 밖으로 나갈 때만 따라감 (`CameraFollow`) | 정사영 쿼터뷰 50° · 45°, 화면 세로 15m, 데드존 추적 (3-2) |
 | 핵심 루프 | WASD 이동 + 방향키로 주사위 굴리기 + 발밑 숫자 5칸 + 공격 범위 부채꼴 | 타격 → 웨이브 → 판 (2) |
 | 전투 | 없음 (스윙 · 판정 · 피해 · 체력 없음) | 면 효과 6종 · 조합 8종 (3-4, 3-5) |
 | 적 · 보스 | `Monster.prefab`(캡슐 + CharacterController + `Enemy`: 플레이어 쫓기만) + 씬 `Enemy_Pool`(`EnemyPool`, 테스트 키 O 꺼내기 · P 돌려놓기). 체력 · 공격 · 레이어 · 웨이브 없음 | 적 4종 + 금테 엘리트 · 딜러 (3-7, 3-8) |
 | 화면 HUD | UI Toolkit 시험용 `UI` 오브젝트(색 상자 4개)가 **꺼져 있음** | 램프 · 체력 · 게이지 등 (3-12) |
 
-**MVP까지 진행도 (대략):** 십자 굴림 규칙 · 차지 섞기 ✅ · 조합 판정 로직 `PairTracker` ✅(게임에 아직 연결 안 됨) · 발밑 숫자 표시 ✅(색 · 아이콘 · 그리는 순서 제외) · 공격 범위 표시 ✅(적 감지 제외) · 플레이어 · 스윙 수치 SO ✅ · 나머지 MVP 항목(6) 대부분 시작 전.
+**MVP까지 진행도 (대략):** 카메라 · 화면 기준 이동 ✅ · 십자 굴림 규칙 · 차지 섞기 ✅ · 조합 판정 로직 `PairTracker` ✅(게임에 아직 연결 안 됨) · 발밑 숫자 표시 ✅(색 · 아이콘 · 그리는 순서 제외) · 공격 범위 표시 ✅(적 감지 제외) · 플레이어 · 스윙 수치 SO ✅ · 나머지 MVP 항목(6) 대부분 시작 전.
 
 ---
 
@@ -36,14 +36,15 @@
 | `Scripts/Player/PairTracker.cs` | 조합 관련 전부: enum `PairRole` · `PairEffectType` · `CellMark`, 짝 `DicePair`(두 면 + 효과, `IsPairOf` · `IsSevenSum`), 그리고 일반 클래스 `PairTracker`(두 번 전 면 · 직전 면 기록, 조합 판정 `TryBreak` → 터진 칸 번호 또는 -1, 램프 3칸, 잭팟 · 8초 잠금 `Tick`, 새 조합 추첨(직전과 같은 나눔 제외 + 역할별 효과), 금색 · 은색 칸 `GetCellMarks`) | `PairTracker` (3-3, 3-5) | 🟡 로직 ✅. 아직 아무 데서도 쓰지 않음: `PlayerSwing`(타격 순간 호출) · `CrossNetView`(금색 · 은색 칸) · `PairLampView`(램프 UI) 작업 때 연결 |
 | `Scripts/SO/PairConfig.cs` | 잭팟 잠금 8초, 첫 사이클 짝(1·6 연쇄 폭발 · 2·5 벽꽝 · 3·4 감전 보호막), 역할별 효과 후보, `PickEffect`(가능하면 직전과 다른 효과, `Random.Range`) | `PairConfig` (5) | 🟡 `PairConfig.asset` 있음, 아직 쓰는 곳 없음. 역할 색(금색 · 보라 · 연두)은 램프 UI 때 추가 |
 | `Scripts/Player/PlayerDice.cs` | 주사위 상태 보관(`Dice.Start`에서 시작), `Roll(dir)`에서 굴리고 `OnRolled` 이벤트 발생 | `PlayerDice` (3-3, 5) | ✅ 표시 코드는 `CrossNetView`로 옮김 |
-| `Scripts/Player/CrossNetView.cs` | `OnRolled`를 구독해서 발밑 다섯 칸(TMP)에 숫자 표시. 켜질 때 시작 면을 한 번 그림. 칸 크기는 `PlayerConfig.crossCellSize`(0.8m)를 읽어 `DiceUI` 배율로 맞춤(배율 1 = 칸 1.5m) | `CrossNetView` (3-3) | 🟡 숫자만. 짝 색 · 아이콘 · 금색/은색 칸 · 튀어오름 · 그리는 순서 없음 |
-| `Scripts/Player/PlayerController.cs` | WASD 이동(CharacterController, `PlayerConfig.moveSpeed`, 가속 `moveAcceleration` · 감속 `moveDeceleration`, 스윙 중 `swingMoveSpeedRate`), `body`를 연결하면 바라보는 방향으로 회전(`turnSpeed`), 방향키 `Roll`(2D 합성) 바인딩 키를 하나씩 읽어 굴림(누른 채 다른 키 · 나중에 누른 키 우선), 입력 버퍼 `SwingConfig.inputBufferTime`(0.2초), 굴림 간격 = `SwingConfig.swingCooldown`(1초), 스윙 중 감속 시간 = `baseSwingDuration`(0.32초), `Facing`(마지막 이동 방향, 가속과 상관없이 바로 바뀜, 스윙 중에는 안 바뀜) | `PlayerController` (3-1, 3-2) | 🟡 월드 축 기준 이동, 중력 없음. 스윙은 아직 없음 (굴림 간격만 스윙 시간으로). `body`는 아직 비어 있음(캡슐이라 회전이 안 보임) |
+| `Scripts/Player/CrossNetView.cs` | `OnRolled`를 구독해서 발밑 다섯 칸(TMP)에 숫자 표시. 켜질 때 시작 면을 한 번 그림. 칸 크기는 `PlayerConfig.crossCellSize`(0.8m)를 읽어 `DiceUI` 배율로 맞춤(배율 1 = 칸 1.5m). 십자 방향은 `PlayerConfig.GetScreenRotation()`(카메라 방위 45°)으로 고정(↑ = 화면 위 칸) | `CrossNetView` (3-3) | 🟡 숫자만. 짝 색 · 아이콘 · 금색/은색 칸 · 튀어오름 · 그리는 순서 없음 |
+| `Scripts/Camera/CameraFollow.cs` | 정사영 쿼터뷰 카메라. 각도 · 화면 세로는 `PlayerConfig`(`cameraPitch` 50 · `cameraYaw` 45 · `viewHeight` 15)에서 읽음. 데드존 계산은 `WorldToScreen` · `ScreenToWorld`로 화면 기준 x · y만 다룸. **데드존**(바닥 기준 가로 `deadZoneWidth` 8m × 세로 `deadZoneDepth` 4.5m): 플레이어가 상자 안에서 움직이면 카메라는 가만히, 밖으로 나간 만큼만 따라감(`LateUpdate`). 에디터에서 데드존을 초록 상자로 그림(`OnDrawGizmos`, 편집 중에는 플레이어 발밑, 플레이 중에는 지금 데드존 자리) | 카메라 (3-2) | 🟡 설정 '가깝게' · '넓게' 전환, 화면 흔들림 없음 |
+| `Scripts/Player/PlayerController.cs` | `UpdateMove` 하나에서 입력 → 바라보는 방향 → 이동 → 모델 회전 순서로 처리. WASD **화면 기준** 이동(`PlayerConfig.ScreenToWorld`, W = 화면 위) (CharacterController, `PlayerConfig.moveSpeed`, 가속 `moveAcceleration` · 감속 `moveDeceleration`, 스윙 중 `swingMoveSpeedRate`), `body`를 연결하면 바라보는 방향으로 회전(`turnSpeed`), 방향키 `Roll`(2D 합성) 바인딩 키를 하나씩 읽어 굴림(누른 채 다른 키 · 나중에 누른 키 우선), 입력 버퍼 `SwingConfig.inputBufferTime`(0.2초), 굴림 간격 = `SwingConfig.swingCooldown`(1초), 스윙 중 감속 시간 = `baseSwingDuration`(0.32초), `Facing`(마지막 이동 방향을 **8방향**으로 맞춤, 처음엔 화면 위, 가속과 상관없이 바로 바뀜, 스윙 중에는 안 바뀜) | `PlayerController` (3-1, 3-2) | 🟡 중력 없음. 스윙은 아직 없음 (굴림 간격만 스윙 시간으로). `body`는 아직 비어 있음(캡슐이라 회전이 안 보임) |
 | `Scripts/Player/AimPreview.cs` | 바닥 부채꼴 Quad를 발밑에 두고 `Facing` 방향으로 돌림. 사거리 · 각도는 `player.swingConfig`(`hitRange` 2.2 · `hitAngle` 90)에서 읽어 시작할 때 Quad 크기 · 셰이더에 넘김(플레이 중에 값을 바꾸면 다시 시작해야 반영) | `AimPreview` (3-4) | 🟡 적 감지(진한 금색), 자동 조준 없음 |
-| `Scripts/SO/PlayerConfig.cs` + `PlayerConfig.asset` | 체력 · 피격 무적 · 이동 · 대시 · 카메라 · 십자 크기 수치 (기획서 값) | `PlayerConfig` (4-1, 5) | ✅ 데이터만. 대시 · 카메라 · 체력은 아직 쓰는 코드 없음 (`PlayerStat`을 대체) |
-| `Scripts/SO/SwingConfig.cs` + `SwingConfig.asset` | 판정 · 스윙 시간 · 입력 버퍼 · 자동 조준 · 차지 · 환호 스윙 수치 (기획서 값) | `SwingConfig` (4-1, 5) | ✅ 데이터만. 지금 쓰는 값은 `hitRange` · `hitAngle` · `baseSwingDuration` · `swingCooldown` · `inputBufferTime` |
+| `Scripts/SO/PlayerConfig.cs` + `PlayerConfig.asset` | 이동 · 카메라(`cameraPitch` · `cameraYaw` · `viewHeight` 15) · 십자 칸 크기 (기획서 값). 화면 ↔ 월드 방향 변환 `ScreenToWorld(화면 방향)` · `WorldToScreen(월드 방향)`, 십자 회전용 `GetScreenRotation()`. 이동 입력 · 십자 · 카메라 데드존이 같이 씀 | `PlayerConfig` (4-1, 5) | ✅ 쓰는 값만 있음(12-09 정리). 체력 · 대시 · 설정 화면 값은 그 기능 때 기획서 5절 값으로 추가 |
+| `Scripts/SO/SwingConfig.cs` + `SwingConfig.asset` | 판정 · 스윙 시간 · 쿨다운 · 입력 버퍼 (`hitRange` · `hitAngle` · `baseSwingDuration` · `swingCooldown` · `inputBufferTime`) | `SwingConfig` (4-1, 5) | ✅ 쓰는 값만 있음(12-09 정리). 자동 조준 · 차지 · 환호 스윙 값은 그 기능 때 추가 |
 | `Scripts/Monster/Enemy.cs` | 적 기본 클래스. **CharacterController**로 대상(플레이어)을 `EnemyConfig.speed`로 쫓아가고 `EnemyConfig.attackRange` 안이면 멈춤. `Spawn(위치, 대상)`으로 풀에서 꺼낼 때 위치 · 대상을 정함 (중력 없음, 적끼리는 콜라이더에 막혀 겹치지 않음) | `Enemy` (3-7, 5) | 🟡 이동만. `Monster.prefab`에 붙어 있음. 체력 · 공격 · 피격 · 상태 머신 없음. 적 4종이 상속할 예정 |
 | `Scripts/Monster/EnemyPool.cs` | 적 풀. 시작할 때 `poolCount`개를 만들어 꺼 두고(Queue), `Get(위치)`로 꺼내고 `Return(적)`으로 돌려놓음. 모자라면 하나 더 만듦. 플레이어는 한 번만 찾아서 꺼낼 때 넘김. 테스트 키 O(반지름 8m 안에 꺼냄) · P(마지막 적 돌려놓기) | 오브젝트 풀 (5) | 🟡 적 전용. 죽을 때 `Return`을 부르는 곳은 아직 없음(체력 작업 때). 테스트 키는 웨이브 작업 때 지움 |
-| `Scripts/SO/EnemyConfig.cs` + `EnemyConfig_ChipGuard.asset` | 적 기본 수치 `maxHp` · `attack` · `speed` · `attackRange`. 적 종류마다 에셋 1개, 지금은 칩 경비원(4-3: 60 · 10 · 3.5 · 1.2m) | `EnemyConfig` ×4 (4-3, 5) | 🟡 `speed` · `attackRange`만 씀. 여러 적이 같이 쓰는 에셋이라 지금 체력은 여기 두지 않음. 예고 시간 · 간격 · 칩 · 점수는 기능 만들 때 추가 |
+| `Scripts/SO/EnemyConfig.cs` + `EnemyConfig_ChipGuard.asset` | 적 기본 수치 `speed` · `attackRange`. 적 종류마다 에셋 1개, 지금은 칩 경비원(4-3: 3.5m/s · 1.2m) | `EnemyConfig` ×4 (4-3, 5) | 🟡 쓰는 값만 있음(12-09 정리). 체력 60 · 공격 10(4-3) · 예고 시간 · 간격 · 칩 · 점수는 칩 경비원 작업 때 추가. 여러 적이 같이 쓰는 에셋이라 지금 체력은 `Enemy`가 가짐 |
 | `Editor/AimPreviewCreator.cs` | Hierarchy 우클릭 → Dice Hammer → Aim Preview (공격 범위)로 부채꼴 Quad 생성 (콜라이더 제거, 머티리얼 연결, Player 연결) | — | ✅ |
 | `Editor/DefaultFontSetup.cs` | NotoSansKR을 TMP 기본 폰트로 지정 (폰트 에셋이 없으면 자동 생성, 메뉴 Tools → Font) | 한국어 (1) | ✅ TMP Settings에 반영되어 있음 |
 
@@ -54,9 +55,9 @@
 | `Env/Room` | Y축 45° 회전. `Plane`(40m × 40m, `Mat_Plane`, MeshCollider) + ProBuilder `Pipe` |
 | `Env/Light` | Directional Light + Spot Light |
 | `Player_Root/Player` | 캡슐 메시(`Mat_Player`) + CharacterController(높이 2, 아래 끝이 바닥 y 0에 닿게 월드 y 1.0. 중력 없음) + `PlayerController`(`PlayerConfig` · `SwingConfig` 연결) + `PlayerDice` |
-| `Player/DiceUI` | 발밑 숫자 5칸 + `CrossNetView`. `DiceQuad` ×5(`Mat_Dice` 어두운 회색, 콜라이더 없음, 배율 1.5) + TextMeshPro 3D(`Center`·`Up`·`Right`·`Down`·`Left`, 흰색). 칸 5개를 부모 안에서 **대각선으로 놓고 부모 `DiceUI`를 Y 45° 돌려** 십자를 맞춘 구조라, 피벗이 가운데 칸이 아니라 **왼쪽 칸**에 있음(그래서 `DiceUI` 위치가 (−0.85, −0.96, 0.01), 높이 = 발 + 0.04m로 부채꼴보다 위). `DiceUI` 배율 0.533으로 칸 0.8m. 칸 사이 틈이 제각각(가운데에서 각 칸까지 0.82~0.86m)이라 십자 전체 약 2.47m(기획서는 틈 없이 2.4m). 가운데 칸이 플레이어 발밑 정중앙. 십자 방향은 월드 축(↑ = +Z)에 맞춰져 있음. 똑바로 다시 배치하는 것은 카메라 작업 때(4-1 3번) |
+| `Player/DiceUI` | 발밑 숫자 5칸 + `CrossNetView`. `DiceQuad_Center` · `_Up` · `_Right` · `_Down` · `_Left`(`Mat_Dice` 어두운 회색, 콜라이더 없음, 배율 1.5, 회전 X 90°) 안에 TextMeshPro 3D(`Center`·`Up`·`Right`·`Down`·`Left`, 흰색). **가운데 칸이 `DiceUI` 원점**이고 위 · 오른쪽 · 아래 · 왼쪽 칸이 +Z · +X · −Z · −X로 1.5 간격(틈 없음). `DiceUI` 위치 (0, −0.96, 0) = 발 + 0.04m(부채꼴보다 위), 배율 0.533으로 칸 0.8m · 십자 전체 2.4m, 회전 Y 45° = 카메라 방위(플레이할 때 `CrossNetView`가 `cameraYaw`로 다시 정함) |
 | `Player_Root/Aim` | `AimPreview` + `Mat_AimFan` (사거리 · 각도는 `SwingConfig`. 높이는 발 + 0.02m로 십자(발 + 0.04m)보다 아래) |
-| `Camera/Main Camera` | 원근 FOV 60, 부모 X 75° + 자식 X −15° = 내려다보는 각 60°, 방위 0°, 월드 위치 약 (0, 18, −7)에 고정 |
+| `Camera/Main Camera` | 정사영(크기 7.5 = 화면 세로 15m) + `CameraFollow`(`PlayerConfig` · `target` = `Player` 연결, 데드존 8 × 4.5m, 거리 30m). 회전 (50°, 45°, 0). 부모 `Camera`는 위치 · 회전 0 |
 | `Enemy_Pool` | `EnemyPool` (`poolCount` 10, `enemyPrefab` = `Assets/Art/Prefab/Monster.prefab`: 캡슐 메시 + CharacterController + `Enemy`). 씬에 미리 놓인 적은 없음 (`Monster_Ex` 캡슐 5개는 삭제) |
 | `UI` (꺼짐) | UIDocument → `Sample.uxml` + `Settings.asset`(PanelSettings, 기준 해상도 1200 × 800) |
 | `Sound/Global Volume` | URP Volume (`SampleSceneProfile`) |
@@ -66,7 +67,8 @@
 | 에셋 · 설정 | 내용 |
 |---|---|
 | `Assets/Art/Shader/AimFan.shader` | `DiceHammer/AimFan`. URP 반투명(Transparent, ZWrite Off). Quad 위에 UV 극좌표로 부채꼴을 그림 (`_Color` · `_Angle` · `_FillAlpha` · `_EdgeAlpha` · `_EdgeWidth` · `_Softness`). 셰이더 기본색은 노란색 |
-| `Assets/Art/Material/` | `Mat_AimFan` · `Mat_Dice` · `Mat_Plane` · `Mat_Player`. `Mat_AimFan`은 셰이더 기본값(노란색, 채움 알파 0.25, 테두리 0.9 · 폭 0.035)으로 되돌림. `Mat_Dice`(십자 받침)는 초록 → 어두운 회색(0.12 · 0.12 · 0.14), 십자 숫자는 흰색 |
+| `Assets/Art/Material/` | `Mat_AimFan` · `Mat_Dice` · `Mat_Plane` · `Mat_Player`. `Mat_AimFan`은 셰이더 기본값(노란색, 채움 알파 0.25, 테두리 0.9 · 폭 0.035)으로 되돌림. `Mat_Dice`(십자 받침)는 초록 → 어두운 회색(0.12 · 0.12 · 0.14), 십자 숫자는 흰색. `Mat_Plane`(바닥)은 `Tex_FloorChecker` 타일링 20 → 1m 칸 체커(12-09, 움직임 · 카메라 이동이 보이게) |
+| `Assets/Art/Texture/` | `Tex_FloorChecker.png` (256px, 회청색 2톤 2 × 2 체커 + 얇은 테두리. 이방성 8). 임시 바닥용, 아레나 작업 때 교체 |
 | `Assets/Art/UI/` | `Sample.uxml`(색 상자 4개 시험) · `Settings.asset`(PanelSettings) |
 | `Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss` | 런타임 테마. 기본 폰트를 NotoSansKR로 지정 |
 | `Assets/Fonts/` | `NotoSansKR-Regular.otf` + `NotoSansKR-Regular SDF.asset`(동적 아틀라스). TMP 기본 폰트로 지정됨 |
@@ -86,7 +88,7 @@
 |---|---|---|---|
 | 발밑 십자 전개도 `CrossNetView` | **월드 공간 오브젝트** (Quad/SpriteRenderer + TextMeshPro 3D) + Render Objects로 그리는 순서 제어. URP Decal · UI Toolkit · Canvas는 쓰지 않음 (2026-12-08 확정, 기획서 3-3 반영) | 십자를 캐릭터보다 나중에 그리고, 캐릭터 실루엣을 겹쳐 그리는 순서를 정해야 함 (3-3) | `DiceUI` + `CrossNetView`(숫자 표시, 칸 0.8m). 그리는 순서 제어는 없음 |
 | 그리는 순서 | URP Renderer에 **Render Objects** 3개: ① `CrossNet` 레이어(깊이 테스트 Always) → ② `Player` 실루엣 → ③ `Telegraph`(적 공격 예고) | 3-3, 3-7 | Render Objects · 레이어 없음 |
-| 십자 회전 | 플레이어 회전이 아니라 **카메라 방위(45°)**에 맞춰 고정, 위치만 따라감 | 방향키가 화면 기준이라 `↑` = 화면 위 칸 (3-1) | 지금은 카메라 방위 0° · 십자도 월드 축에 맞춰져 있어 서로는 맞음. 카메라를 45°로 바꿀 때 같이 돌려야 함 |
+| 십자 회전 | 플레이어 회전이 아니라 **카메라 방위(45°)**에 맞춰 고정, 위치만 따라감 | 방향키가 화면 기준이라 `↑` = 화면 위 칸 (3-1) | ✅ 반영됨 (`CrossNetView`가 `cameraYaw`로 회전) |
 | 공격 범위 부채꼴 | Quad 1장 + 셰이더(극좌표). 바닥 + 0.02m, Transparent, ZWrite Off | 각도 · 사거리 조절이 쉽고, 대시 쿨다운 링 · 차지 링에 재사용 가능 (3-12) | ✅ 반영됨 |
 | 화면 고정 HUD | **UI Toolkit** (램프 · 체력 · 게이지 · 면 정보 패널 · 화면 밖 표시 · 각인소 · 결과 · 설정). Canvas(UGUI)는 되도록 쓰지 않음 | 3-12 | 시험용 UXML만 있음 |
 | 수치 위치 | 코드에 박지 않고 SO에서 읽음. **기획서대로 `PlayerConfig` · `SwingConfig` · `FaceData` ×6 등으로 나눔** (`PlayerStat`은 `PlayerConfig`로 대체) | 각인으로 수치가 바뀜 (4-7, 5) | `PlayerConfig` · `SwingConfig` ✅. `FaceData` ×6은 면 효과 작업 때 |
@@ -102,8 +104,6 @@
 
 | # | 지금 | 기획서 | 할 일 |
 |---|---|---|---|
-| 2 | 이동이 월드 축 기준 `(input.x, 0, input.y)` | **화면 기준** 이동 (3-1) | 입력을 카메라 Y 회전만큼 돌림. `Facing` · 부채꼴도 같이 맞춰짐 (카메라 작업과 같이) |
-| 3 | 원근 카메라, 60° · 방위 0°, 고정 위치 | **정사영 쿼터뷰** 50° · 방위 45°, 화면 세로 약 12m, 플레이어 중심 추적 (3-2) | 카메라 설정 + 추적 스크립트 (`LateUpdate`). 수치는 `PlayerConfig`에 있음 |
 | 4 | 방향키 = 주사위만 굴림. 굴림 간격 = 쿨다운 1초(`SwingConfig.swingCooldown`), 쿨다운이 끝나기 0.2초 전부터 누른 키는 버퍼에 넣었다가 쿨다운이 끝나면 굴림 | 방향키 = **그 면으로 즉시 스윙 1번**, 입력 버퍼 0.2초 (3-1) | `PlayerSwing` (스윙 단계 · 판정). 버퍼 · 스윙 중 이동 30%는 `PlayerController`에 있음 |
 | 7 | `FaceData` ×6 없음 | 면마다 피해 · 효과 수치 (4-2, 5) | 면 효과 작업 때 |
 | 15 | 중력 없음 (Y 이동 없음) | — | 아레나가 평면이면 그대로 둬도 됨. 높이 차이가 생기면 추가 |
@@ -125,6 +125,8 @@
 | 13 | `Mat_AimFan` 파란색, 채움 알파 0.78 | 셰이더 기본값(노란색 · 0.25)으로 |
 | 14 | 플레이어 CapsuleCollider 중복, `DiceQuad` 5개 MeshCollider | 6개 모두 제거 |
 | — | `AimPreview` 사거리 · 각도가 컴포넌트에 있음 | `SwingConfig.hitRange` · `hitAngle`에서 읽음 |
+| 2 | 이동이 월드 축 기준 `(input.x, 0, input.y)` | 입력을 `cameraYaw`만큼 돌려 화면 기준으로, `Facing` 8방향 (12-09) |
+| 3 | 원근 카메라, 60° · 방위 0°, 고정 위치 | 정사영 50° · 45° + `CameraFollow`(데드존 추적), 화면 세로 15m (12-09) |
 
 ---
 
@@ -132,7 +134,7 @@
 
 기획서 7절에 따라 **2주차 플레이테스트(Go/No-Go)**에서 "십자 읽기 · 공격 방향 · 조합 · 난이도 · 대시 · 차지 입력"을 확인해야 하고, 이 테스트는 **Unity 빌드로** 합니다. 그래서 그것들을 확인할 수 있는 상태까지를 1단계로 잡습니다.
 
-> ⚠️ **일정 주의:** 1단계는 작업 15개(2개 완료, 5개 진행 중(5 숫자 표시 · 7 입력 · 쿨다운 · 10 적 이동 · 풀, 13 조합 · 14 차지의 로직만), 8개 시작 전, 2026-12-09 기준)이고 남은 기간은 약 1주(12/16까지)입니다. 순서는 플레이테스트 항목에 필요한 순서로 놓았습니다. (제안 · 미확정) 밀리면 뒤쪽(차지 → 조합 램프 UI → 면 효과 일부)부터 2주차 테스트 범위에서 빼고, 기획서 7의 해당 항목은 3주차로 미룹니다.
+> ⚠️ **일정 주의:** 1단계는 작업 15개(4개 완료, 5개 진행 중(5 숫자 표시 · 7 입력 · 쿨다운 · 10 적 이동 · 풀, 13 조합 · 14 차지의 로직만), 6개 시작 전, 2026-12-09 기준)이고 남은 기간은 약 1주(12/16까지)입니다. 순서는 플레이테스트 항목에 필요한 순서로 놓았습니다. (제안 · 미확정) 밀리면 뒤쪽(차지 → 조합 램프 UI → 면 효과 일부)부터 2주차 테스트 범위에서 빼고, 기획서 7의 해당 항목은 3주차로 미룹니다.
 
 ## 4-1. 1단계: 손맛 확인용 최소 전투 (2주차 플레이테스트 대상)
 
@@ -140,8 +142,8 @@
 |---|---|---|---|
 | 1 | ~~주사위 정리: 시작 면 수정, 단위 테스트~~ | 3-3 | ✅ 2026-12-08 |
 | 2 | ~~씬 정리: 콜라이더 제거, `Mat_AimFan` 색 되돌리기~~ | — | ✅ 2026-12-08 |
-| 3 | 카메라: 정사영 50° · 45°, 화면 세로 12m, 플레이어 추적 (`LateUpdate`) | 3-2 | 같이 할 것: `DiceUI` 다시 배치. 지금은 칸 5개를 대각선으로 놓고 부모를 45° 돌려 맞춘 구조라 피벗이 가운데 칸이 아님 → 자식을 똑바로 놓고 가운데 칸을 원점에, 부모 회전 = 카메라 방위. 그래야 `crossCellSize` 0.6(설정 작게)도 발밑에 맞음 |
-| 4 | 화면 기준 이동 + `Facing` 8방향 | 3-1, 3-4 | 카메라와 같이 |
+| 3 | ~~카메라: 정사영 50° · 45°, 데드존 추적 + `DiceUI` 재배치~~ | 3-2 | ✅ 2026-12-09. 화면 세로 12m → 15m, 화면 가운데 고정 → 데드존(8 × 4.5m)으로 바꿈(5-1) |
+| 4 | ~~화면 기준 이동 + `Facing` 8방향~~ | 3-1, 3-4 | ✅ 2026-12-09 |
 | 5 | **`CrossNetView`**: 다섯 칸(받침 · 짝 색 · 아이콘 · 숫자 · 테두리), 카메라 방위로 고정, 가운데 칸 0.15초 튀어오름 | 3-3 | 🟡 숫자 표시 · 칸 0.8m · `OnRolled` 구독 · 어두운 받침 + 흰 숫자(12-09)는 됨. 짝 색: 1·6 빨강, 2·5 주황, 3·4 파랑 |
 | 6 | Render Objects 순서 설정 (`CrossNet` → `Player` 실루엣 → `Telegraph`) + 레이어 추가 | 3-3, 3-7 | |
 | 7 | **`PlayerSwing`**: 방향키 → 그 면으로 스윙, 선딜 0.08 · 판정 0.06 · 후딜 0.18, 스윙 중 이동 30%, 쿨다운 1초 · 입력 버퍼 0.2초, 헛스윙도 굴림 | 3-1, 3-4, 4-1 | SO 분리(`PlayerConfig` · `SwingConfig`) ✅. 방향키 키별 읽기 · 쿨다운 · 0.2초 버퍼 · 스윙 중 이동 30%는 `PlayerController`에 먼저 넣음 ✅ (스윙 시간 = `baseSwingDuration`). 남은 것: 이 부분을 `PlayerSwing`으로 옮기고 선딜 · 판정 · 후딜 단계, 스윙 시작 때 `PlayerDice.Roll`, 판정 순간 `PlayerDice`의 `PairTracker.TryBreak` 호출 |
@@ -196,6 +198,8 @@
 | 적 이동 방식 (12-09) | **CharacterController** (플레이어를 직접 쫓음, NavMesh 안 씀) | 평평한 팔각형 아레나라 길 찾기가 거의 필요 없고, 넉백 · 벽꽝 충돌을 같은 `Move`로 처리. 4절 10번, 기획서 5절. 그래서 AI Navigation 패키지도 제거. 12-09 Rigidbody로 시험했다가 이 결정대로 `Enemy` · `Monster.prefab`을 CharacterController로 되돌림 |
 | Synty 에셋 저장소 관리 (12-09) | **`.gitignore`로 빼고 로컬에만 둠** | 유료 에셋은 재배포 금지라 GitHub에 올리지 않음. 임포트한 커밋을 Synty 없이 다시 만들어(`37c3a21`) GitHub 히스토리에서도 뺌(저장소 공개 유지) |
 | 작업 순서 (12-09) | **적 이동 · 풀을 마무리하고 1단계(카메라 → 스윙 → 판정)로** | 4절 1단계 |
+| 카메라 추적 방식 (12-09) | **데드존**: 화면 가운데 바닥 기준 8m × 4.5m 상자 안에서는 카메라가 가만히, 밖으로 나간 만큼만 따라감. 에디터에서 상자를 초록 기즈모로 표시 | 플레이어를 화면 정중앙에 고정하지 않음. 기획서 3-2 · 4-1 표 · 5절 수정 |
+| 카메라 화면 크기 (12-09) | **화면 세로 15m**(`viewHeight`, 설정 '보통')를 기본으로. 12m는 '가깝게' 설정으로 남김 | 맵이 다 보이지는 않아도 어느 정도 보이게. 십자 칸이 720p에서 약 48px → 38px로 작아짐 → 2주차 "십자 읽기"에서 확인(5-3) |
 | 에셋 적용 방식 (12-09) | **에셋스토어 에셋은 모두 지우고, 프로토타입은 기본 오브젝트로** (캡슐 · 큐브 · Plane · Quad · ProBuilder + 단색 머티리얼) | 기능 · 손맛을 먼저 확정하고 아트 에셋은 나중에 적용. 지금 프로젝트의 에셋스토어 에셋은 Synty뿐이었음(삭제). 나중에 다시 넣을 때는 6-1의 저장소 규칙을 따름 |
 
 ## 5-2. 열린 질문
@@ -206,7 +210,8 @@
 
 ## 5-3. 플레이테스트에서 확인할 것 (기획서 7에서 지금 작업과 관련된 것)
 
-- 0.5초 안에 십자를 읽고 방향키를 고르는지, 칸당 약 45px 크기가 충분한지
+- 0.5초 안에 십자를 읽고 방향키를 고르는지, 화면 세로 15m에서 칸당 약 38px(720p) 크기가 충분한지 (작으면 12m로)
+- 데드존(8m × 4.5m) 크기가 적당한지: 너무 크면 화면 가장자리 적이 늦게 보이고, 너무 작으면 화면이 자주 움직임
 - 자동 조준(±70°)이 의도한 적을 치는지
 - 부채꼴이 십자를 가리지 않는지 (부채꼴은 십자 아래에 깔림)
 
@@ -217,6 +222,8 @@
 - **부채꼴 만들기:** Hierarchy 우클릭 → Dice Hammer → Aim Preview (공격 범위). 스케일이 있는 오브젝트의 자식으로 두지 않음 (크기가 틀어짐).
 - **부채꼴 수치 바꾸기:** 사거리 · 각도는 `Scripts/SO/SwingConfig.asset`의 `hitRange` · `hitAngle`에서 (머티리얼의 `_Angle`은 덮어써짐). 플레이를 시작하면 적용되고, 에디터 화면에서 바로 보려면 `Aim` 오브젝트의 `AimPreview` 값을 아무거나 한 번 건드리면 됨. 색 · 테두리는 `Mat_AimFan`에서.
 - **명령줄로 열린 에디터 조작:** Unity CLI(`unity`)가 `com.unity.pipeline` 패키지로 열린 에디터에 붙는다. `unity status`(연결 확인) → `unity recompile <프로젝트>`(컴파일 오류 확인) → `unity command console get --since <커서> --level error`.
+- **명령줄로 플레이 테스트:** 에디터 창이 뒤에 있으면 플레이 모드가 거의 멈춤(20초에 16프레임) → `unity command editor.playmode set_run_in_background --enabled true`로 켜고 테스트, 끝나면 `--enabled false`로 되돌림. `runtime simulate_key`는 이동 키는 되지만 키를 떼는 입력이 가끔 빠지고 방향키 굴림은 안 잡힘 → 굴림은 직접 눌러서 확인.
+- **카메라 데드존 바꾸기:** `Main Camera`의 `CameraFollow` → `deadZoneWidth` · `deadZoneDepth`(바닥 기준 m). 씬 뷰에 초록 상자로 보임.
 - **셰이더 디버그:** `AimFan.shader`의 `frag` 마지막 줄을 `return half4(r, r, r, 1);`처럼 바꾸면 중간값을 색으로 볼 수 있음.
 - **TMP 기본 폰트 다시 지정:** 메뉴 Tools → Font → Set NotoSansKR as Default Font.
 - **컴파일 오류 확인:** Unity Console 또는 `%LOCALAPPDATA%\Unity\Editor\Editor.log`의 `error CS`.
@@ -270,12 +277,17 @@ Synty(PolygonCasino · PolygonGeneric)는 유료 에셋이라, 게임 빌드에 
 | 2026-12-09 | `37c3a21` | 입력 버퍼 1초 → 0.2초: 버퍼가 쿨다운(1초)만큼 길어서 스윙 직후에 누른 키가 거의 1초 뒤 이동 중에 갑자기 나갔음. 이제 쿨다운이 끝나기 0.2초 전부터 누른 키만 씀. 기획서 3-1 · 4-1 · 5 반영 |
 | 2026-12-09 | `37c3a21` | `Scripts/` 정리(주니어 레벨 문법으로): 빈 `PoolManager.cs` 삭제(웨이브 작업 때 다시 만듦), `DicePair.cs`를 `PairTracker.cs`에 합침. `PairTracker` · `PairConfig`는 `System.Random` 주입 대신 `Random.Range`, `TryBreak`는 out 3개 → 터진 칸 번호 반환, 중복 필드+프로퍼티를 자동 프로퍼티로. `Dice`는 `new(...)` 축약 · 예외 던지기 · `FindDirection` 제거. `AimPreview`는 `Reset` · `OnValidate` · `MaterialPropertyBlock` 대신 `Start`에서 한 번 설정. `Enemy`는 안 쓰는 using 2개 제거 · `Player` → `player`(`FormerlySerializedAs`로 씬 연결 유지). `EnemyConfig`에서 `hp`(적마다 바뀌는 값) · `maxSpeed`(안 씀) 제거. 기획서 3-3 · 3-5 코드 예시를 실제 코드로 교체, 5절 폴더 트리 수정 |
 | 2026-12-09 | `37c3a21` | 바로 위 네 줄(조작감 수정 · 스윙 쿨다운 · 입력 버퍼 · `Scripts/` 정리)과 함께 커밋된 것: `EnemyConfig.cs` · `EnemyConfig.asset` 처음 만듦(`maxHp` · `attack` · `speed`, 체력 100 · 공격 5), `PairConfig.asset` 만듦(기획서 3-5 값). `psx-casino-kit-demo` 삭제, Shader Graph 17.3 패키지 추가(Synty 셰이더용), `.gitignore`에 Synty 규칙. Synty 에셋은 로컬에만 임포트(커밋에 없음, 6-1) |
-| 2026-12-09 | — | 적 시험: 씬 `Monster_Ex` 캡슐 5개 삭제, `Monster_Pool` → `Enemy_Pool`, `Assets/Art/Prefab/Monster.prefab` 추가, `EnemyPool.cs` 추가(O/P 테스트 키) |
-| 2026-12-09 | — | 검수 후 결정 반영(5-1): Synty 폴더를 `.gitignore`에 넣고 git 추적 해제(로컬 파일은 그대로). `Enemy` · `Monster.prefab`을 Rigidbody · CapsuleCollider → **CharacterController**로(`Spawn(위치, 대상)` 추가, 플레이어는 풀이 한 번만 찾아 넘김, 안 쓰는 using · 빈 `Update` 정리). `EnemyPool`을 Get/Return 풀로 다시 씀(Queue, 모자라면 추가 생성, 꺼낼 때 위치 · 대상 지정) → 10번째 뒤 배열 범위 오류 · 되돌리기 한 칸 어긋남 해결. `PoolManager` 공용 풀 결정 취소 → `EnemyPool`(종류별 풀), 기획서 용어표 · 5절 수정. 이 문서의 기준 커밋 · 1절 · 2절 · 3-1 #4 · 4절 7 · 10번 갱신. 컴파일 오류 0, 플레이 확인은 안 함 |
-| 2026-12-09 | — | 기획서 대조 검수 반영: ① `PlayerController` 스윙 중에는 `Facing`이 안 바뀜(3-4). ② `EnemyConfig.asset` → `EnemyConfig_ChipGuard.asset`(GUID 유지), 칩 경비원 값 체력 100 → 60 · 공격 5 → 10, `attackRange` 1.2 추가. ③ `Enemy`의 `stopDistance` 필드 삭제 → `EnemyConfig.attackRange` 사용(프리팹 값도 삭제). ④ `CrossNetView`가 `PlayerConfig.crossCellSize`로 `DiceUI` 배율을 정함(지금 값 0.8이면 그대로, `DiceUI` 피벗이 가운데 칸이 아니라 다른 값은 위치 정리 후). ⑤ 기획서 5절: `EnemyData` → `EnemyConfig` ×4, `PairConfig` 줄을 실제 코드(`PickEffect(role, previous)`)에 맞춤. 컴파일 오류 0 |
-| 2026-12-09 | — | 나머지 검수(Editor · 셰이더 · 입력 · 씬 연결 · 설정) 반영: `DefaultFontSetup` · `AimPreviewCreator`를 주니어 레벨 문법으로(`??` · `var` · 람다 · `///` 주석 제거, 동작 같음). 결정: 입력 템플릿 잔여물은 대시 · 차지 때 정리(3-1 #16), `DiceUI` 재배치는 카메라 45° 작업 때(4-1 3번), 레이어(`Enemy` · `CrossNet` · `Telegraph`)는 필요할 때(4-1 6 · 8번). Synty 에셋 문제(다른 PC 재임포트 · `Assets/Synty/` 기본 경로)는 보류. 컴파일 오류 0 |
-| 2026-12-09 | — | 두 문서 검수(git · 씬 · 에셋 대조): 이 표의 "—" 15줄에 실제 커밋 번호(`b8df92f` · `fa13f20` · `4337f67` · `37c3a21`)를 채움, `37c3a21` 줄에 `EnemyConfig` · `PairConfig.asset` 생성 추가, "결정 3가지" 줄에 버튼 액션 4개 취소 표시. 3-2 해결됨에 "(→ 이후 변경)" 표시(테스트 삭제 · 캡슐 삭제 · 쿨다운 분리), 4절 진행 수 5개 진행 중 · 8개 시작 전, 4-1 13번 `PairConfig.asset` ✅, 2-2 `DiceUI` 구조(대각선 + 부모 45°, 피벗 왼쪽 칸, 전체 약 2.47m). 기획서 1절 조작에 `Esc` 추가. 기획서 3-3 · 3-5 코드 예시는 실제 코드와 같음을 확인 |
-| 2026-12-09 | — | 프로젝트 기획서 대조 검수 반영: ① 부채꼴이 십자보다 위(발 + 0.02 > 십자 바닥 + 0.03)라 숫자를 덮던 것 → `Player`를 바닥에 내림(월드 y 1.117 → 1.0, 아래 끝 = 바닥) · `DiceUI` 높이 = 발 + 0.04m · 부채꼴 = 발 + 0.02m(십자 아래, 기획서 3-3). 적도 플레이어 높이로 나오므로 같이 바닥에 섬. ② `Mat_Dice` 초록 → 어두운 회색, 십자 숫자 검정 → 흰색(3-3 "초록 안 씀 · 어두운 받침"). ③ `PlayerDice`의 굴림 `Debug.Log` 삭제, `CrossNetView`의 `$"..."` → `ToString()`. ④ `Move`의 템플릿 바인딩(XR · 조이스틱)은 3-1 #16에 기록만. 씬 변경은 열린 에디터에서 바꾸고 저장함, 컴파일 오류 0. 플레이 확인 안 함 |
+| 2026-12-09 | `d07e75a` | 적 시험: 씬 `Monster_Ex` 캡슐 5개 삭제, `Monster_Pool` → `Enemy_Pool`, `Assets/Art/Prefab/Monster.prefab` 추가, `EnemyPool.cs` 추가(O/P 테스트 키) |
+| 2026-12-09 | `d07e75a` | 검수 후 결정 반영(5-1): Synty 폴더를 `.gitignore`에 넣고 git 추적 해제(로컬 파일은 그대로). `Enemy` · `Monster.prefab`을 Rigidbody · CapsuleCollider → **CharacterController**로(`Spawn(위치, 대상)` 추가, 플레이어는 풀이 한 번만 찾아 넘김, 안 쓰는 using · 빈 `Update` 정리). `EnemyPool`을 Get/Return 풀로 다시 씀(Queue, 모자라면 추가 생성, 꺼낼 때 위치 · 대상 지정) → 10번째 뒤 배열 범위 오류 · 되돌리기 한 칸 어긋남 해결. `PoolManager` 공용 풀 결정 취소 → `EnemyPool`(종류별 풀), 기획서 용어표 · 5절 수정. 이 문서의 기준 커밋 · 1절 · 2절 · 3-1 #4 · 4절 7 · 10번 갱신. 컴파일 오류 0, 플레이 확인은 안 함 |
+| 2026-12-09 | `d07e75a` | 기획서 대조 검수 반영: ① `PlayerController` 스윙 중에는 `Facing`이 안 바뀜(3-4). ② `EnemyConfig.asset` → `EnemyConfig_ChipGuard.asset`(GUID 유지), 칩 경비원 값 체력 100 → 60 · 공격 5 → 10, `attackRange` 1.2 추가. ③ `Enemy`의 `stopDistance` 필드 삭제 → `EnemyConfig.attackRange` 사용(프리팹 값도 삭제). ④ `CrossNetView`가 `PlayerConfig.crossCellSize`로 `DiceUI` 배율을 정함(지금 값 0.8이면 그대로, `DiceUI` 피벗이 가운데 칸이 아니라 다른 값은 위치 정리 후). ⑤ 기획서 5절: `EnemyData` → `EnemyConfig` ×4, `PairConfig` 줄을 실제 코드(`PickEffect(role, previous)`)에 맞춤. 컴파일 오류 0 |
+| 2026-12-09 | `d07e75a` | 나머지 검수(Editor · 셰이더 · 입력 · 씬 연결 · 설정) 반영: `DefaultFontSetup` · `AimPreviewCreator`를 주니어 레벨 문법으로(`??` · `var` · 람다 · `///` 주석 제거, 동작 같음). 결정: 입력 템플릿 잔여물은 대시 · 차지 때 정리(3-1 #16), `DiceUI` 재배치는 카메라 45° 작업 때(4-1 3번), 레이어(`Enemy` · `CrossNet` · `Telegraph`)는 필요할 때(4-1 6 · 8번). Synty 에셋 문제(다른 PC 재임포트 · `Assets/Synty/` 기본 경로)는 보류. 컴파일 오류 0 |
+| 2026-12-09 | `d07e75a` | 두 문서 검수(git · 씬 · 에셋 대조): 이 표의 "—" 15줄에 실제 커밋 번호(`b8df92f` · `fa13f20` · `4337f67` · `37c3a21`)를 채움, `37c3a21` 줄에 `EnemyConfig` · `PairConfig.asset` 생성 추가, "결정 3가지" 줄에 버튼 액션 4개 취소 표시. 3-2 해결됨에 "(→ 이후 변경)" 표시(테스트 삭제 · 캡슐 삭제 · 쿨다운 분리), 4절 진행 수 5개 진행 중 · 8개 시작 전, 4-1 13번 `PairConfig.asset` ✅, 2-2 `DiceUI` 구조(대각선 + 부모 45°, 피벗 왼쪽 칸, 전체 약 2.47m). 기획서 1절 조작에 `Esc` 추가. 기획서 3-3 · 3-5 코드 예시는 실제 코드와 같음을 확인 |
+| 2026-12-09 | `d07e75a` | 프로젝트 기획서 대조 검수 반영: ① 부채꼴이 십자보다 위(발 + 0.02 > 십자 바닥 + 0.03)라 숫자를 덮던 것 → `Player`를 바닥에 내림(월드 y 1.117 → 1.0, 아래 끝 = 바닥) · `DiceUI` 높이 = 발 + 0.04m · 부채꼴 = 발 + 0.02m(십자 아래, 기획서 3-3). 적도 플레이어 높이로 나오므로 같이 바닥에 섬. ② `Mat_Dice` 초록 → 어두운 회색, 십자 숫자 검정 → 흰색(3-3 "초록 안 씀 · 어두운 받침"). ③ `PlayerDice`의 굴림 `Debug.Log` 삭제, `CrossNetView`의 `$"..."` → `ToString()`. ④ `Move`의 템플릿 바인딩(XR · 조이스틱)은 3-1 #16에 기록만. 씬 변경은 열린 에디터에서 바꾸고 저장함, 컴파일 오류 0. 플레이 확인 안 함 |
 | 2026-12-09 | `37c3a21` | Synty를 히스토리에서 뺌(저장소 공개 유지): Synty를 임포트했던 커밋을 같은 작성자 · 날짜 · 메시지로 Synty 없이 다시 만들고 `.gitignore` 규칙을 넣음 → force push. 이 표 · 6-1의 커밋 번호를 새 번호로 바꿈. 옛 커밋은 로컬 백업 브랜치에 잠시 두었다가 force push 확인 후 삭제 |
-| 2026-12-09 | — | force push 전에 pull을 해서 GitHub의 옛 커밋과 merge가 시작됨(Synty 7,758개가 다시 "추가"로 올라가고 `.meta` 충돌) → 커밋 없이 merge만 해제(`git reset`, 작업 파일 · 로컬 Synty 유지. `merge --abort`는 Synty 파일을 지워서 안 씀), 충돌 표시가 들어간 `.meta` 3개(`EnemyConfig_ChipGuard` · `PairConfig` · `Synty`) 복구, 되살아난 옛 `EnemyConfig.asset`(GUID 중복) 삭제. 그 뒤 force push 완료 → 로컬 = GitHub = `37c3a21`, 백업 브랜치 삭제. Unity 오류 0 |
-| 2026-12-09 | — | 에셋스토어 에셋 전부 삭제(5-1 에셋 적용 방식): `Assets/Art/Synty/`(PolygonCasino · PolygonGeneric · SyntyPackageHelper, 약 409MB) · `Synty.meta`를 휴지통으로. 쓰는 곳 없음 확인(씬 · 프리팹 · 머티리얼 · 설정의 GUID 대조). 다른 에셋(TMP · NotoSansKR · HierarchyDecorator 설정 · 직접 만든 머티리얼 · 셰이더)은 에셋스토어 것이 아니라 그대로. 프로토타입은 기본 오브젝트로 만듦. Unity 리프레시 후 컴파일 오류 · 경고 0 |
+| 2026-12-09 | `d07e75a` | force push 전에 pull을 해서 GitHub의 옛 커밋과 merge가 시작됨(Synty 7,758개가 다시 "추가"로 올라가고 `.meta` 충돌) → 커밋 없이 merge만 해제(`git reset`, 작업 파일 · 로컬 Synty 유지. `merge --abort`는 Synty 파일을 지워서 안 씀), 충돌 표시가 들어간 `.meta` 3개(`EnemyConfig_ChipGuard` · `PairConfig` · `Synty`) 복구, 되살아난 옛 `EnemyConfig.asset`(GUID 중복) 삭제. 그 뒤 force push 완료 → 로컬 = GitHub = `37c3a21`, 백업 브랜치 삭제. Unity 오류 0 (git 파일 변경은 없고 이 기록만 이 커밋에 들어감) |
+| 2026-12-09 | `d07e75a` | 에셋스토어 에셋 전부 삭제(5-1 에셋 적용 방식): `Assets/Art/Synty/`(PolygonCasino · PolygonGeneric · SyntyPackageHelper, 약 409MB) · `Synty.meta`를 휴지통으로. 쓰는 곳 없음 확인(씬 · 프리팹 · 머티리얼 · 설정의 GUID 대조). 다른 에셋(TMP · NotoSansKR · HierarchyDecorator 설정 · 직접 만든 머티리얼 · 셰이더)은 에셋스토어 것이 아니라 그대로. 프로토타입은 기본 오브젝트로 만듦. Unity 리프레시 후 컴파일 오류 · 경고 0 (git 파일 변경은 없고 이 기록만 이 커밋에 들어감) |
+| 2026-12-09 | — | 카메라 작업(4-1 3 · 4번): `Scripts/Camera/CameraFollow.cs` 추가(정사영 50° · 45°, 화면 세로 15m, 데드존 4 × 3m 밖으로 나갈 때만 따라감, 에디터 초록 상자 기즈모). 씬 `Camera` 부모 회전 0, `Main Camera` 정사영 + `CameraFollow` 연결. `PlayerController` 화면 기준 이동(입력 × `cameraYaw` 회전) · `Facing` 8방향(`SnapTo8Directions`) · 처음 바라보는 방향 = 화면 위. `DiceUI` 재배치: 가운데 칸을 원점에, 칸을 십자 모양으로 똑바로(틈 없이 2.4m), 이름 `DiceQuad_Center` 등, `CrossNetView`가 `cameraYaw`로 십자 회전. 결정 2개(5-1: 데드존, 화면 15m). 기획서 3-2 · 4-1 표 · 5절 · 7절 수정. 확인: 컴파일 오류 0, 플레이 모드에서 W/A/S/D가 화면 위/왼쪽/아래/오른쪽으로 이동, 데드존(1.5m 이동 → 카메라 그대로, 5m → 나간 3m만 따라감), 십자 ↑ 칸이 화면 위. 방향키 굴림은 명령줄 키 입력이 안 잡혀 확인 못 함(굴림 코드는 안 바꿈) |
+| 2026-12-09 | — | 리팩터링(동작 같음): 카메라 방위 회전 `Quaternion.Euler(0, cameraYaw, 0)` 6곳 → `PlayerConfig.GetScreenRotation()` 하나로. `PlayerController.UpdateMove`를 `UpdateFacing` · `UpdateMove` · `TurnBody`로 나눔(입력은 `Update`에서 한 번 읽음), 입력 기준값 `MoveInputThreshold` 상수, 스윙 · 쿨다운 주석 정리, `Facing` 초기값은 `Awake`에서만. `CameraFollow`의 `GetScreenRight` · `GetScreenUp` 삭제. 확인: 컴파일 오류 0, 플레이 모드에서 WASD 방향 · `Facing` · 데드존 · 십자 방향이 리팩터링 전과 같음 |
+| 2026-12-09 | — | 바닥 패턴: 단색 바닥이라 이동 · 카메라 이동이 안 느껴져서 `Assets/Art/Texture/Tex_FloorChecker.png`(1m 칸 체커) 만들고 `Mat_Plane`에 타일링 20으로 적용 |
+| 2026-12-09 | — | 데드존 크기 4 × 3m → **8 × 4.5m** (에디터에서 직접 플레이해 보고 정함). `CameraFollow` 기본값 · 씬 값 · 기획서 3-2 · 4-1 표 · 5절, 이 문서 1 · 2 · 4 · 5절 수정 |
+| 2026-12-09 | — | 읽기 쉽게 정리(동작 같음): ① 회전 · 내적 · 각도 계산을 `PlayerConfig.ScreenToWorld` · `WorldToScreen` 두 함수로 감춤 → `PlayerController` · `CameraFollow`는 화면 기준 x · y만 다룸(`Vector3.Dot` · `Atan2` 제거). ② 8방향 맞춤을 각도 계산 대신 "축마다 0.38(22.5°)보다 기울면 ±1"로. ③ `swingElapsedTime = float.MaxValue` → `Awake`에서 `swingCooldown`으로 시작. ④ 합치기: `PlayerController`의 `UpdateFacing` · `UpdateMove` · `TurnBody` → `UpdateMove` 하나(1~4 순서 주석), `CameraFollow`의 `MoveCamera` · `GetOutside` · `Awake` → `Start` · `LateUpdate` 안으로, `PairConfig.GetEffects` → `PickEffect` 안으로, `viewHeight`(12) · `viewHeightNormal`(15) → `viewHeight` 15 하나. ⑤ 안 쓰는 SO 필드 21개 삭제: `PlayerConfig` 체력 · 대시 · 설정 화면 값, `SwingConfig` 자동 조준 · 차지 · 환호 스윙, `EnemyConfig` `maxHp` · `attack` (값은 기획서 4 · 5절에 있음, 기능 만들 때 추가. 기획서 5절 표에 이 규칙 추가). 에셋 3개 다시 저장. 확인: 컴파일 오류 0, 플레이 모드에서 WASD · `Facing` · 8방향 경계(22.5° · 67.5°) · 데드존(8 × 4.5) · 화면 세로 15m 이전과 같음 |

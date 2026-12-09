@@ -21,17 +21,15 @@ public class PairConfig : ScriptableObject
     public PairEffectType[] controlEffects = { PairEffectType.WallSlam, PairEffectType.MarkAll };
     public PairEffectType[] supportEffects = { PairEffectType.ShockBarrier, PairEffectType.FreeSpin, PairEffectType.DoubleDown };
 
-    public PairEffectType[] GetEffects(PairRole role)
-    {
-        if (role == PairRole.Control) return controlEffects;
-        if (role == PairRole.Support) return supportEffects;
-        return attackEffects;
-    }
-
     // 역할의 후보 중 하나를 뽑는다. 가능하면 직전(previous)과 다른 효과
     public PairEffectType PickEffect(PairRole role, PairEffectType previous)
     {
-        PairEffectType[] candidates = GetEffects(role);
+        // 역할에 맞는 후보 목록
+        PairEffectType[] candidates = attackEffects;
+        if (role == PairRole.Control)
+            candidates = controlEffects;
+        else if (role == PairRole.Support)
+            candidates = supportEffects;
 
         // 직전 효과를 뺀 후보 목록
         List<PairEffectType> others = new List<PairEffectType>();

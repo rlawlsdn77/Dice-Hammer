@@ -12,19 +12,21 @@ public class CrossNetView : MonoBehaviour
     [SerializeField] private TMP_Text downText;
     [SerializeField] private TMP_Text leftText;
 
-    // 배율 1일 때 칸 하나의 크기 (m). DiceQuad가 1.5m 간격으로 놓여 있음
+    // 배율 1일 때 칸 하나의 크기 (m). 칸(DiceQuad)이 1.5m 간격으로 놓여 있음
+    // 가운데 칸이 DiceUI의 원점(0, 0, 0)이고, 위 · 오른쪽 · 아래 · 왼쪽 칸이 DiceUI의 +Z · +X · -Z · -X 쪽에 있다
     private const float CellSizeAtScaleOne = 1.5f;
 
     private void Start()
     {
-        // 칸 크기는 PlayerConfig.crossCellSize(0.8m)에서 읽어 배율로 맞춘다 (기획서 3-3).
         // PlayerConfig는 같은 오브젝트(Player)의 PlayerController가 들고 있는 것을 쓴다.
-        // 설정 '작게'(0.6m)는 설정 화면을 만들 때 crossCellSizeSmall로 바꿔 넣는다.
-        // 주의: 지금 DiceUI의 피벗이 가운데 칸이 아니라서, 0.8이 아닌 값을 쓰면 십자가 발밑에서 밀린다.
-        //       그 전에 가운데 칸이 DiceUI 원점(0, 0, 0)에 오도록 자식 위치를 정리할 것.
         PlayerConfig playerConfig = playerDice.GetComponent<PlayerController>().playerConfig;
+        
+        // 설정 '작게'(0.6m)는 설정 화면을 만들 때 crossCellSizeSmall로 바꿔 넣는다.
         float scale = playerConfig.crossCellSize / CellSizeAtScaleOne;
         transform.localScale = new Vector3(scale, scale, scale);
+        
+        // 카메라도 Player 오브젝트도 돌지 않으므로(모델은 body만 돔) 처음에 한 번만 정한다
+        transform.rotation = playerConfig.GetScreenRotation();
     }
 
     private void OnEnable()

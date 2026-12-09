@@ -17,12 +17,3 @@ MonoBehaviour:
   baseSwingDuration: 0.32
   swingCooldown: 1
   inputBufferTime: 0.2
-  aimAssistAngle: 70
-  aimAssistExtraRange: 0.8
-  chargeTime: 0.6
-  chargeMoveSpeedRate: 0.5
-  chargeDamageRate: 2
-  cheerChargeTime: 0.2
-  cheerDamageRate: 3
-  cheerShockwaveRadius: 4
-  cheerShockwaveDamage: 30

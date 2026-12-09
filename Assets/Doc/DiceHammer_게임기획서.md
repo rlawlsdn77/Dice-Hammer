@@ -94,7 +94,8 @@
 - **이동 가속:** 0.1초 만에 최고 속도(가속 60 m/s²), 손을 떼면 약 0.075초 만에 멈춥니다(감속 80 m/s²). 바라보는 방향은 가속과 상관없이 입력 즉시 바뀌고, 캐릭터 모델은 초당 1080°로 따라 돕니다.
 - **스윙 중 이동**은 속도 30%로 느려집니다. 스윙은 선딜 → 판정 → 후딜 순이고, **판정이 끝난 뒤 후딜은 대시로 끊을 수 있습니다.** 2 연타처럼 여러 번 치는 면은 마지막 타격까지가 판정입니다.
 - **대시:** 3.5m, 0.2초, 시작부터 0.15초 무적, 쿨다운 0.8초. 대시는 주사위를 굴리지 않습니다. 회피와 함께 방패병 등 뒤를 잡는 자리 옮기기에 씁니다.
-- **카메라:** 정사영 쿼터뷰(높이 각 50°, 방위 45°)이고 **회전하지 않습니다.** **플레이어를 화면 가운데에 두고 화면 세로 약 12m**를 보여 줍니다. 아레나 전체(24m)를 담으면 십자 칸이 너무 작아져서(720p에서 칸당 약 20px) 가깝게 잡았습니다. 설정에서 '넓게'(아레나 거의 전체, 캐릭터 쪽으로 최대 3m만 따라감)도 고를 수 있습니다.
+- **카메라:** 정사영 쿼터뷰(높이 각 50°, 방위 45°)이고 **회전하지 않습니다.** **화면 세로 약 15m**(설정 '보통')를 보여 줘서 아레나가 다 보이지는 않아도 주변이 꽤 보입니다. 아레나 전체(24m)를 담으면 십자 칸이 너무 작아져서(720p에서 칸당 약 20px) 이보다 넓게는 잡지 않습니다. 설정에서 '가깝게'(12m, 십자가 크게 보임)와 '넓게'(아레나 거의 전체, 캐릭터 쪽으로 최대 3m만 따라감)도 고를 수 있습니다.
+- **카메라 데드존:** 화면 가운데에 바닥 기준 가로 8m × 세로 4.5m 상자(데드존)가 있고, 플레이어가 그 안에서 움직일 때는 카메라가 가만히 있습니다. 상자 밖으로 나가려 할 때만 나간 만큼 따라갑니다. 짧게 오가는 움직임에 화면이 따라 흔들리지 않게 하려는 것입니다.
 - **화면 밖 경고 표시:** 화면 밖의 적과 공격은 화면 가장자리에 그 방향 삼각형으로 표시합니다 (최대 40개). 빨강 = 적, 깜빡이는 빨강 = 공격 예고·돌진 중인 적 · 딜러의 칩 폭격 원 · 날아오는 카드, 주황 = 스폰 예고, 분홍 = 딜러. 내 조합 효과(칩 비의 금색 원)는 표시하지 않습니다.
 - **아레나 '세븐스 핏':** 지름 24m 팔각형 초록 펠트 바닥. 가장자리는 높이 0.8m의 **레일**(카지노 테이블 가장자리)이고, 넉백된 적이 부딪히면 벽 충돌로 판정합니다. 바깥은 네온 조명과 관중석입니다.
 - **스폰 지점:** 아레나 가장자리 8곳. 묶음마다 이 중 무작위로 골라 판마다 적이 나오는 방향이 달라집니다.
@@ -674,7 +675,7 @@ public class PairTracker
 | 회복 | 웨이브 클리어 +10, 회복약 +25 | 환호 게이지 | 100칸 (처치 +1·엘리트 +5, 조합 +5, 잭팟 +20, 일격 +10) |
 | 잭팟 후 램프 잠금 | 8초 (끝나면 새 조합 공개) | 환호 스윙 목표 빈도 | 40~60초에 1회 |
 | 자동 조준 | 앞쪽 ±70°, 사거리 안 적 우선 · 없으면 사거리 +0.8m | 대시 중 입력 버퍼 | 대시가 끝날 때까지 |
-| 카메라 | 플레이어 중심, 화면 세로 약 12m (설정: 보통 15m · 넓게 22m) | 십자 칸 / 전체 | 0.8m / 2.4m (설정: 0.6m / 1.8m) |
+| 카메라 | 데드존(8m × 4.5m) 밖으로 나갈 때만 따라감, 화면 세로 약 15m (설정: 가깝게 12m · 넓게 22m) | 십자 칸 / 전체 | 0.8m / 2.4m (설정: 0.6m / 1.8m) |
 
 ## 4-2. 면 효과 · 조합 효과
 
@@ -808,6 +809,7 @@ Assets/
 ├─ Scripts/      DiceHammer.asmdef (게임 코드 어셈블리)
 │  ├─ Player/   PlayerController · PlayerDice · Dice(DiceFaces) · PairTracker(DicePair · enum 포함) · CrossNetView · AimPreview (+ PlayerSwing · PlayerDash)
 │  ├─ Monster/  Enemy(기본) · EnemyPool (+ 적 4종 · 보스)
+│  ├─ Camera/   CameraFollow (+ 화면 흔들림)
 │  └─ SO/       ScriptableObject 스크립트와 에셋 (PlayerConfig · SwingConfig · FaceData ×6 · PairEffectData ×8
 │               · EnemyConfig ×4 · WaveData ×7 · BossData · EngraveData ×9 · 각종 Config · ArenaData)
 ├─ Editor/      에디터 도구 (AimPreviewCreator · DefaultFontSetup)
@@ -819,14 +821,15 @@ Assets/
 
 | ScriptableObject | 주요 필드 |
 |---|---|
-| `PlayerConfig` | `maxHealth` 100, `moveSpeed` 6, `swingMoveSpeedRate` 0.3, `moveAcceleration` 60, `moveDeceleration` 80, `turnSpeed` 1080, `dashDistance` 3.5, `dashDuration` 0.2, `dashInvincibleTime` 0.15, `dashCooldown` 0.8, `hurtInvincibleTime` 0.6, `maxBarrierLayers` 3, `waveClearHeal` 10, 카메라 각도(50°·45°)·화면 세로 12(보통 15·넓게 22)·플레이어 중심(넓게일 때 최대 추적 거리 3), `crossCellSize` 0.8(작게 0.6), `crossDimAlpha` 0.55 |
+| (공통) | 아래는 완성 목표 필드입니다. 코드에는 **그 기능이 쓰는 필드만** 두고, 기능을 만들 때 이 표의 값으로 추가합니다. |
+| `PlayerConfig` | `maxHealth` 100, `moveSpeed` 6, `swingMoveSpeedRate` 0.3, `moveAcceleration` 60, `moveDeceleration` 80, `turnSpeed` 1080, `dashDistance` 3.5, `dashDuration` 0.2, `dashInvincibleTime` 0.15, `dashCooldown` 0.8, `hurtInvincibleTime` 0.6, `maxBarrierLayers` 3, `waveClearHeal` 10, 카메라 각도(50°·45°)·화면 세로 `viewHeight` 15(설정 가깝게 12 · 넓게 22, 넓게일 때 최대 추적 거리 3)(데드존 크기는 `CameraFollow`에), `crossCellSize` 0.8(작게 0.6), `crossDimAlpha` 0.55 |
 | `SwingConfig` | `hitRange` 2.2, `hitAngle` 90, `baseSwingDuration` 0.32, `swingCooldown` 1, `inputBufferTime` 0.2(대시 중이면 대시 끝까지), `aimAssistAngle` 70, `aimAssistExtraRange` 0.8, `chargeTime` 0.6 (`Shift` + 방향키, 방향키 유지만으로는 반복·차지 없음), `chargeMoveSpeedRate` 0.5, `chargeDamageRate` 2, `cheerChargeTime` 0.2, `cheerDamageRate` 3, `cheerShockwaveRadius` 4, `cheerShockwaveDamage` 30 |
 | `FaceData` ×6 | `faceId`, `pip`, `faceType`, `displayName`, `pairColor`, `faceIcon`(색약 대응 아이콘), `damage`, `hitCount`, `swingDuration`, `isEffectOnWhiff`(4만 true), 효과 수치(`markDuration`·`markDamageBonus`·`comboInterval` 0.12·`staggerTime`·`chainCount`·`chainRange`·`chainDamage`·`barrierDuration`·`whiffBarrierDuration` 1.5·`barrierLayers`·`barrierInvincibleTime` 0.3·`knockbackDistance`·`canBreakGuard`·`guardBreakTime` 4·`blastOffset`·`blastRadius`) |
 | `PairEffectData` ×8 | `pairEffectId`, `effectType`, `role`, `displayName`, `icon`, 효과 수치(`chainBlastDamage` 40·`chainBlastRadius` 2·`chainBlastFallbackToHitTargets` true / `stormRadius` 6·`stormDamage` 20 / `rainTargetCount` 3·`rainSearchRange` 8·`rainDelay` 0.5·`rainRadius` 1.5·`rainDamage` 20·`rainStackLifetime` 5 / `wallSlamKnockback` 8·`wallSlamDamage` 40·`wallSlamEnemyCollision` false·`stunTime` 1 / `markAllRadius` 5·`markAllStagger` 0 / `shockBarrierAddLayers` 1·`shockBarrierTime` 6·`shockDuration` 6·`shockRadius` 1.2·`shockDamage` 20 / `freeSpinTime` 2 / `doubleDownHits` 3·`doubleDownRate` 2) |
 | `PairConfig` | `jackpotLockTime` 8, `firstPairs`(1·6 연쇄 폭발, 2·5 벽꽝, 3·4 감전 보호막), 역할별 효과 후보 목록(광역 공격 3 · 제어 2 · 방어·버프 3), `PickEffect(role, previous)`(가능하면 직전과 다른 효과, `Random.Range`). 역할 색(금색·보라·연두)은 램프 UI 작업 때 추가 |
 | `CheerConfig` | `maxCheer` 100, `killCheer` 1, `eliteKillCheer` 5, `pairBreakCheer` 5, `jackpotCheer` 20, `oneShotCheer` 10 |
 | `HitFeelConfig` | 단계별(`Normal`·`Charge`·`PairBreak`·`Jackpot`·`Cheer`) `hitStopTime`·`shakeStrength`·`hitSound`, `hurtHitStopTime` 0.06, `shakeDuration` 0.15 |
-| `EnemyConfig` ×4 (적 종류마다 1개, 예: `EnemyConfig_ChipGuard`) | 지금: `maxHp` · `attack` · `speed` · `attackRange`(멈춰서 공격하는 거리). 기능을 만들 때 추가: `enemyId`, `enemyType`, 예고 시간 · 공격 간격, `guardAngle`·`guardDamageRate`(방패병), `dashSpeed`·`dashDistance`·`barrierStunTime` 2.5·`stunDamageBonus` 0.5·`wallStunTime` 1.5(굴리개), `pipChangeInterval` 4·`eliteOneShotRate` 0.5(경호원), 칩·점수, 엘리트 배율(체력 2.5 · 공격 1.5 · `eliteStatusRate` 0.5) |
+| `EnemyConfig` ×4 (적 종류마다 1개, 예: `EnemyConfig_ChipGuard`) | 지금: `speed` · `attackRange`(멈춰서 공격하는 거리). 기능을 만들 때 추가: `maxHp` · `attack`(4-3), `enemyId`, `enemyType`, 예고 시간 · 공격 간격, `guardAngle`·`guardDamageRate`(방패병), `dashSpeed`·`dashDistance`·`barrierStunTime` 2.5·`stunDamageBonus` 0.5·`wallStunTime` 1.5(굴리개), `pipChangeInterval` 4·`eliteOneShotRate` 0.5(경호원), 칩·점수, 엘리트 배율(체력 2.5 · 공격 1.5 · `eliteStatusRate` 0.5) |
 | `WaveData` ×7 | `waveId`, `waveIndex`, `WaveGroup` 목록(적·수, `eliteCount`, `startWhenAliveAtMost` 3), `groupGap`(묶음 간격 초), `emptyWait` 3, `spawnStagger` 0.4, `clearChip`, `isBossWave` |
 | `BossData` · `BossPatternData` ×3 | `bossId`(`BOSS_DEALER`), 4-5의 수치(`weaknessDamageRate` 3·`weaknessStaggerTime` 2·`armorDamageRate` 0.5·`maxSummonedRollers` 6 포함) / `patternType`, `lowPip`·`highPip`, 숫자별 강도(원 개수, 투척 횟수, 소환 수, 돌진 여부) |
 | `EngraveData` ×9 | `engraveId`, `displayName`, 대상(`FaceType` 또는 `PairRole`), `levels[2]`(가격, `StatModifier` 목록: statType · 연산 · 값) |
@@ -858,6 +861,7 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 | `FaceEffectRunner` · `PairEffectRunner` | 면 효과 6종 / 조합 효과 8종 실행 |
 | `CrossNetView` · `PairLampView` · `AimPreview` | 발밑 십자(월드 공간 오브젝트, `OnRolled` 구독. 숫자 + 면 아이콘, 금색·은색 칸, 적이 올라서면 옅게) / 위쪽 램프 UI(짝·효과 이름, 잠금 회전) / 바닥 공격 범위 부채꼴 |
 | `FaceInfoPanel` · `OffscreenIndicator` | 면 정보 패널 (간단히·자세히·끄기) / 화면 밖 적 표시 |
+| `CameraFollow` | 정사영 쿼터뷰 카메라. 데드존(가로 8m × 세로 4.5m) 밖으로 나갈 때만 따라감, 에디터에서 데드존을 초록 상자로 표시 |
 | `HitFeel` | `HitStop(time)` · `Shake(strength)` 두 함수 (타격감 5단계) |
 | `Enemy` + 4종(`Enemy` 상속) · `DealerBoss` | 적 AI (상태 머신, **CharacterController**로 플레이어를 직접 쫓음 · 넉백과 벽 충돌도 같은 `Move`로 처리, NavMesh는 쓰지 않음) / 보스 사이클 |
 | `EnemyPool` | 적 오브젝트 풀. 미리 만들어 꺼 두고 `Get(위치)`로 꺼내고 `Return(적)`으로 돌려놓음 (모자라면 하나 더 만듦). 이펙트 · 칩 풀은 필요할 때 종류별로 따로 |
@@ -883,7 +887,7 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 
 | 항목 | 시점 | 판단 기준 |
 |---|---|---|
-| 십자 읽기 | 2주차 | 0.5초 안에 다음 면을 읽고 방향키를 고르는지, 발밑 십자 크기(2.4m, 플레이어 중심 화면에서 칸당 약 45px)·색 대비가 충분한지, 반투명 캐릭터 실루엣과 겹쳐도 위 칸이 잘 보이는지, 적이 올라섰을 때 옅어진 십자가 읽히는지 |
+| 십자 읽기 | 2주차 | 0.5초 안에 다음 면을 읽고 방향키를 고르는지, 발밑 십자 크기(2.4m, 화면 세로 15m에서 칸당 약 38px(720p). 작으면 '가깝게' 12m를 기본으로)·색 대비가 충분한지, 반투명 캐릭터 실루엣과 겹쳐도 위 칸이 잘 보이는지, 적이 올라섰을 때 옅어진 십자가 읽히는지 |
 | 공격 방향 | 2주차 | 바라보는 방향 + 자동 조준(±70°)이 의도한 적을 치는지, 너무 쉬워져 면 고르기만 남지 않는지. 프로토타입의 화살표 방향 방식(화살표 = 면이자 휘두르는 방향)과 비교 |
 | 조합 · 새 짝 | 2주차 | 합 7이 아닌 짝을 두 수 앞까지 읽고 은색 칸을 따라가는지, 첫 잭팟 뒤 새 조합 공개가 눈에 들어오는지, 효과 8종이 고르게 체감되는지, 잭팟이 너무 쉽거나 어렵지 않은지, 8초 정산이 지루하지 않은지. 어렵다면 합 7 고정(컷라인)과 비교 |
 | 난이도 | 2주차 | 면을 고르지 않고 아무렇게나 휘둘러도 웨이브를 쉽게 넘는지. 넘는다면 기본 피해 하향 · 적 면 상성(약한 면 ×1.5, 나머지 ×0.6) 중에서 고름 |
