@@ -1,14 +1,11 @@
 using UnityEngine;
 
-// 쿼터뷰 카메라 (기획서 3-2). 정사영, 내려다보는 각 50° · 방위 45°, 회전하지 않음.
-// 데드존: 플레이어가 화면 가운데 상자(데드존) 안에서 움직일 때는 카메라가 가만히 있고,
-//         상자 밖으로 나가려 할 때만 나간 만큼 따라간다.
-// 데드존은 씬 뷰에 초록 상자로 보인다 (Game 뷰에서도 Gizmos 버튼을 켜면 보임).
-// 아직 없는 것: 설정 '가깝게' · '넓게', 화면 흔들림(HitFeel).
+// 정사영 쿼터뷰 카메라. 플레이어가 데드존 상자 밖으로 나간 만큼만 따라간다.
+// 카메라는 회전하지 않는다. 데드존은 씬 뷰에 초록 상자로 보인다.
 public class CameraFollow : MonoBehaviour
 {
-    public PlayerConfig playerConfig;   // 각도 · 화면 세로는 여기서 읽음
-    public Transform target;            // 따라갈 대상 (Player)
+    [SerializeField] private PlayerConfig playerConfig;   // 각도 · 화면 세로는 여기서 읽음
+    [SerializeField] private Transform target;            // 따라갈 대상 (Player)
 
     [Header("데드존 (바닥 기준 m)")]
     [SerializeField] private float deadZoneWidth = 8f;     // 화면 가로 방향 폭
@@ -22,8 +19,7 @@ public class CameraFollow : MonoBehaviour
 
     private void Start()
     {
-        // 정사영 크기 = 화면 세로의 절반.
-        // 정사영이라 카메라를 멀리 둬도 보이는 범위는 안 바뀌고, 이 크기로만 정해진다.
+        // 정사영 크기 = 화면 세로의 절반
         Camera cam = GetComponent<Camera>();
         cam.orthographic = true;
         cam.orthographicSize = playerConfig.viewHeight * 0.5f;

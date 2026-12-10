@@ -4,22 +4,23 @@ html,body{margin:0;background:#ffffff;font-family:'Malgun Gothic',system-ui,sans
 .panel{fill:#f6f6f4;stroke:#e2e2de}
 </style></head><body>
 <svg id="root" width="1200" height="720" viewBox="0 0 1200 720" xmlns="http://www.w3.org/2000/svg">
-<text x="20" y="36" class="t" font-size="22" font-weight="700">굴림 · 조합 · 램프 예시 (첫 사이클: 합 7 짝)</text>
-<text x="20" y="60" class="s" font-size="14">친 뒤의 십자. 가운데(검은 테두리) = 방금 친 면 · 금색 칸 = 지금 치면 조합 완성 · 램프 색 = 역할 (광역 공격 금색 · 제어 보라 · 방어·버프 연두)</text>
+<text x="20" y="36" class="t" font-size="22" font-weight="700">굴림 · 조합 · 램프 예시 (뽑힌 짝: ① 2·4 · ② 1·6 · ③ 3·5)</text>
+<text x="20" y="60" class="s" font-size="14">친 뒤의 십자. 가운데(검은 테두리) = 방금 친 면 · 금색 칸 = 지금 치면 조합 완성 · 램프 색 = 칸 효과 (① 연쇄 폭발 금색 · ② 벽꽝 보라 · ③ 감전 보호막 연두)</text>
 </svg>
 <script>
-const COLOR={1:'#e8608a',6:'#c62839',2:'#f5a524',5:'#e0661b',3:'#4cb3f0',4:'#2f5fd0'};
-const DARK_TEXT={2:true,3:true};
-const LAMP={'16':'#d9a400','25':'#8e5bd6','34':'#8cc63f'};   // 역할 색: 광역 공격 금색 · 제어 보라 · 방어·버프 연두 (기획서 3-5)
+const COLOR={1:'#d8343f',2:'#ee7a22',3:'#4cb3f0',4:'#2f4fc0',5:'#e8609a',6:'#d8c9a0'};   // 면마다 다른 색 (초록 · 금색 제외)
+const DARK_TEXT={3:true,6:true};
+const LAMP=['#d9a400','#8e5bd6','#8cc63f'];   // 램프 칸 색: ① 연쇄 폭발 금색 · ② 벽꽝 보라 · ③ 감전 보호막 연두 (기획서 3-5)
+const FIRST=['2·4','1·6','3·5'], NEXT=['1·3','2·6','4·5'];   // 판 시작에 뽑힌 짝 · 잭팟 뒤 새로 뽑힌 짝 (예시)
 const P=[
  {h:'① 시작',c:1,u:5,r:3,d:2,l:4,lamps:[],gold:null,msg:'가운데 1에서 출발',strong:false},
  {h:'② → 3',c:3,u:5,r:6,d:2,l:1,lamps:[],gold:'r',msg:'두 번 전 기록 없음',strong:false},
- {h:'③ → 6',c:6,u:5,r:4,d:2,l:3,lamps:['16'],gold:'r',msg:'1+6=7 ★ 연쇄 폭발',strong:true},
- {h:'④ → 4',c:4,u:5,r:1,d:2,l:6,lamps:['16','34'],gold:null,msg:'3+4=7 ★ 감전 보호막',strong:true},
- {h:'⑤ → 1',c:1,u:5,r:3,d:2,l:4,lamps:['16','34'],gold:null,msg:'6+1=7 · 1·6 램프가 켜져 불발',strong:false},
- {h:'⑥ ↑ 5',c:5,u:6,r:3,d:1,l:4,lamps:['16','34'],gold:null,msg:'4+5=9 · 축 바꾸기 (헛스윙도 OK)',strong:false},
- {h:'⑦ → 3',c:3,u:6,r:2,d:1,l:5,lamps:['16','34'],gold:'r',msg:'1+3=4 · → 칸에 2가 들어옴',strong:false},
- {h:'⑧ → 2',c:2,u:6,r:4,d:1,l:3,lamps:['16','25','34'],gold:'r',msg:'5+2=7 ★ 벽꽝 → 잭팟!',strong:true,jackpot:true},
+ {h:'③ → 6',c:6,u:5,r:4,d:2,l:3,lamps:[1],gold:'u',msg:'1·6 ★ 벽꽝 (같은 방향 두 번)',strong:true},
+ {h:'④ ↑ 5',c:5,u:1,r:4,d:6,l:3,lamps:[1,2],gold:null,msg:'3·5 ★ 감전 보호막 (꺾어 치기)',strong:true},
+ {h:'⑤ → 4',c:4,u:1,r:2,d:6,l:5,lamps:[1,2],gold:null,msg:'6·4 짝 아님 · 남은 짝 2·4',strong:false},
+ {h:'⑥ ↑ 1',c:1,u:3,r:2,d:4,l:5,lamps:[1,2],gold:'r',msg:'5·1 짝 아님 · 꺾어서 2를 옆으로',strong:false},
+ {h:'⑦ → 2',c:2,u:3,r:6,d:4,l:1,lamps:[0,1,2],gold:null,msg:'4·2 ★ 연쇄 폭발 → 잭팟!',strong:true,jackpot:true},
+ {h:'⑧ 잭팟 뒤',c:2,u:3,r:6,d:4,l:1,lamps:[],gold:null,msg:'램프 꺼짐 · 짝 새로 뽑음 · 8초 잠금',strong:false,next:true},
 ];
 const NS='http://www.w3.org/2000/svg', root=document.getElementById('root');
 function el(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;root.appendChild(e);return e;}
@@ -36,15 +37,15 @@ P.forEach((p,i)=>{
   if(p.gold===k) el('rect',{x:rx-3,y:ry-3,width:s+6,height:s+6,rx:9,fill:'none',stroke:'#e0a800','stroke-width':4});
   el('text',{x:rx+23,y:ry+31,'text-anchor':'middle','font-size':22,'font-weight':700,fill:DARK_TEXT[v]?'#191919':'#ffffff'},v);
  }
- const pairs=[['16','1·6'],['25','2·5'],['34','3·4']];
- pairs.forEach((q,j)=>{
-  const lx=x+70+j*72, ly=y+228, on=p.lamps.includes(q[0]);
-  el('circle',{cx:lx,cy:ly,r:9,fill:on?LAMP[q[0]]:'#dcdcd8'});
-  el('text',{x:lx+14,y:ly+5,class:'s','font-size':12},q[1]);
+ const labels=p.next?NEXT:FIRST;
+ labels.forEach((q,j)=>{
+  const lx=x+70+j*72, ly=y+228, on=p.lamps.includes(j);
+  el('circle',{cx:lx,cy:ly,r:9,fill:on?LAMP[j]:'#dcdcd8'});
+  el('text',{x:lx+14,y:ly+5,class:'s','font-size':12,'font-weight':p.next?700:400},q);
  });
  el('text',{x:x+16,y:y+272,class:'t','font-size':14,'font-weight':p.strong?700:400},p.msg);
  if(p.jackpot){el('rect',{x:x+180,y:y+12,width:92,height:28,rx:14,fill:'#191919'});el('text',{x:x+226,y:y+31,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#ffd34d'},'JACKPOT');}
 });
-el('text',{x:20,y:706,class:'s','font-size':13},'→ 만 계속 치면 가운데·좌·우·바닥의 네 면(1·3·6·4)만 돌아 1·6과 3·4만 켜진다. 2·5를 켜려면 다른 축(↑↓)으로 한 번 쳐서 고리를 바꿔야 한다. 잭팟 뒤 램프는 모두 꺼지고 8초간 잠김.');
+el('text',{x:20,y:706,class:'s','font-size':13},'한 축(→ ←)만 치면 두 번 전 면과 지금 면이 늘 합 7이거나 같은 면이라 합 7 짝만 켜진다. 나머지 짝은 옆으로 꺾어 쳐야 나온다. 짝은 판 시작 · 잭팟 때 15가지 중 무작위 (직전과 같은 나눔 제외).');
 </script>
 </body></html>

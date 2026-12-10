@@ -7,18 +7,15 @@ using UnityEngine.InputSystem;
 public class EnemyPool : MonoBehaviour
 {
     [SerializeField] private GameObject enemyPrefab;
+    [SerializeField] private Transform player;           // 적이 쫓아갈 대상. 꺼낼 때 넘겨준다
     [SerializeField] private int poolCount = 30;         // 미리 만들어 둘 수 = 동시에 나올 수 있는 최대 수
     [SerializeField] private float testSpawnRadius = 8f; // 테스트 키 O: 풀 위치에서 이 반지름 안에 꺼냄
 
-    private Queue<Enemy> waitingEnemies = new Queue<Enemy>();  // 꺼져서 기다리는 적
+    private List<Enemy> waitingEnemies = new List<Enemy>();    // 꺼져서 기다리는 적
     private List<Enemy> activeEnemies = new List<Enemy>();     // 지금 나와 있는 적
-    private Transform player;
 
     private void Awake()
     {
-        // 플레이어는 여기서 한 번만 찾고, 적을 꺼낼 때 넘겨준다
-        player = GameObject.FindGameObjectWithTag("Player").transform;
-
         for (int i = 0; i < poolCount; i++)
             CreateEnemy();
     }
@@ -30,7 +27,7 @@ public class EnemyPool : MonoBehaviour
         enemyObject.SetActive(false);
 
         Enemy enemy = enemyObject.GetComponent<Enemy>();
-        waitingEnemies.Enqueue(enemy);
+        waitingEnemies.Add(enemy);
     }
 
     // 적 하나를 position에 꺼낸다. 높이는 플레이어와 같게 맞춘다 (둘 다 중력 없음)
@@ -40,7 +37,11 @@ public class EnemyPool : MonoBehaviour
         if (waitingEnemies.Count == 0)
             return null;
 
-        Enemy enemy = waitingEnemies.Dequeue();
+        // 맨 뒤의 적을 꺼낸다 (맨 뒤에서 빼면 나머지를 앞으로 당기지 않아서 빠르다)
+        int lastIndex = waitingEnemies.Count - 1;
+        Enemy enemy = waitingEnemies[lastIndex];
+        waitingEnemies.RemoveAt(lastIndex);
+
         position.y = player.position.y;
         enemy.Spawn(position, player);   // 켜기 전에 위치 · 상태부터 정한다
         enemy.gameObject.SetActive(true);
@@ -57,10 +58,11 @@ public class EnemyPool : MonoBehaviour
 
         enemy.gameObject.SetActive(false);
         activeEnemies.Remove(enemy);
-        waitingEnemies.Enqueue(enemy);
+        waitingEnemies.Add(enemy);
     }
 
-    // 테스트 키 (웨이브 작업 때 지움): O = 아무 위치에 하나 꺼내기, P = 마지막에 꺼낸 적 돌려놓기
+    // 테스트 키 (웨이브를 만들면 지움)
+    // O = 하나 꺼내기, P = 마지막 적 돌려놓기, F1 = 나와 있는 적 수, F2 = 기다리는 적 수
     private void Update()
     {
         if (Keyboard.current == null)
@@ -68,16 +70,21 @@ public class EnemyPool : MonoBehaviour
 
         if (Keyboard.current.oKey.wasPressedThisFrame)
         {
-            // 반지름이 testSpawnRadius 만큼의 원 내에 무작위 Vector2 값을 반환하여 해당 위치에 Get을 진행한다.
+            // 반지름 testSpawnRadius 원 안의 무작위 위치
             Vector2 offset = Random.insideUnitCircle * testSpawnRadius;
             Get(transform.position + new Vector3(offset.x, 0f, offset.y));
         }
 
         if (Keyboard.current.pKey.wasPressedThisFrame && activeEnemies.Count > 0)
         {
-            // activeEnemies에서 마지막으로 스폰된 Enemy를 Return한다.
             Enemy lastEnemy = activeEnemies[activeEnemies.Count - 1];
             Return(lastEnemy);
         }
+
+        if (Keyboard.current.f1Key.wasPressedThisFrame)
+            Debug.Log("나와 있는 적: " + activeEnemies.Count);
+
+        if (Keyboard.current.f2Key.wasPressedThisFrame)
+            Debug.Log("기다리는 적: " + waitingEnemies.Count);
     }
 }

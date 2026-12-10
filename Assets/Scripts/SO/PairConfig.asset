@@ -13,16 +13,4 @@ MonoBehaviour:
   m_Name: PairConfig
   m_EditorClassIdentifier: DiceHammer::PairConfig
   jackpotLockTime: 8
-  firstPairs:
-  - pipA: 1
-    pipB: 6
-    effect: 0
-  - pipA: 2
-    pipB: 5
-    effect: 3
-  - pipA: 3
-    pipB: 4
-    effect: 5
-  attackEffects: 000000000100000002000000
-  controlEffects: 0300000004000000
-  supportEffects: 050000000600000007000000
+  slotEffects: 000000000100000002000000

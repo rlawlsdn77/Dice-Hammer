@@ -22,7 +22,7 @@ public struct DiceFaces
 // 주사위 굴림 규칙: 면을 받아서 굴린 결과만 돌려준다
 public static class Dice
 {
-    // 판 시작: 가운데 1 · 오른쪽 3 · 위 5 (왼쪽 4 · 아래 2) — 기획서 3-3 규칙 5
+    // 판 시작 면: 가운데 1 · 오른쪽 3 · 위 5 (왼쪽 4 · 아래 2)
     public static readonly DiceFaces Start = new DiceFaces(1, 3, 5);
 
     // 십자 네 칸 순서 (위 · 오른쪽 · 아래 · 왼쪽)
@@ -49,9 +49,9 @@ public static class Dice
         return f.Center;
     }
 
-    // 차지 스윙 (기획서 3-6): newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다.
-    // 무작위 선택(가운데를 뺀 5면 중 하나 · 회전 0~3)은 부르는 쪽이 한다.
-    // 실제 굴림과 회전만 쓰므로 항상 진짜 주사위에서 나올 수 있는 배치가 된다.
+    // 차지 스윙 섞기: newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다.
+    // 무작위 선택은 부르는 쪽이 한다. 굴림과 회전만 쓰므로 항상 진짜 주사위 배치가 나온다.
+    // 차지 스윙은 프로토타입 뒤로 보류라 지금은 쓰는 곳이 없다 (차지를 만들 때 씀).
     public static DiceFaces ShuffleTo(DiceFaces f, int newCenter, int rotation)
     {
         if (newCenter == 7 - f.Center)

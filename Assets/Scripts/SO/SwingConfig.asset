@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: DiceHammer::SwingConfig
   hitRange: 2.2
   hitAngle: 90
-  baseSwingDuration: 0.32
+  windupTime: 0.1
+  activeTime: 0.05
+  recoveryTime: 0.15
   swingCooldown: 1
   inputBufferTime: 0.2

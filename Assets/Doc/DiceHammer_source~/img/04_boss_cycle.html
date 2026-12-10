@@ -30,7 +30,7 @@ html,body{margin:0;background:#ffffff;font-family:'Malgun Gothic',system-ui,sans
 const NS='http://www.w3.org/2000/svg', root=document.getElementById('root');
 function el(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;root.appendChild(e);return e;}
 const PIPS={1:[[28,28]],2:[[14,14],[42,42]],3:[[14,14],[28,28],[42,42]],4:[[14,14],[42,14],[14,42],[42,42]],5:[[14,14],[42,14],[28,28],[14,42],[42,42]],6:[[14,14],[14,28],[14,42],[42,14],[42,28],[42,42]]};
-const COLOR={1:'#e8608a',6:'#c62839',2:'#f5a524',5:'#e0661b',3:'#4cb3f0',4:'#2f5fd0'};
+const COLOR={1:'#d8343f',2:'#ee7a22',3:'#4cb3f0',4:'#2f4fc0',5:'#e8609a',6:'#d8c9a0'};   // 면마다 다른 색 (초록 · 금색 제외)
 function die(x,y,v){el('rect',{x,y,width:56,height:56,rx:10,fill:'#ffffff',stroke:COLOR[v],'stroke-width':4});PIPS[v].forEach(([a,b])=>el('circle',{cx:x+a,cy:y+b,r:5,fill:'#191919'}));}
 const ROWS=[
  {lo:1,hi:6,name:'칩 폭격',code:'ChipBarrage',a:'1 → 붉은 원 3개',b:'6 → 붉은 원 18개',c:'떨어진 칩 더미는 5초간 남아 벽꽝 재료'},

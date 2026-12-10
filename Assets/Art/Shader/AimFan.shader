@@ -1,6 +1,5 @@
-// 공격 범위 부채꼴 (기획서 3-4 "공격 범위 미리보기")
-// Quad 하나에 부채꼴을 그린다. UV 가운데 = 플레이어, UV +V 방향 = 정면, UV 가장자리(r = 1) = 사거리.
-// Quad 크기를 사거리 × 2로 맞추면 r = 1이 정확히 사거리가 된다 (AimPreview가 맞춰 줌).
+// Quad 하나에 공격 범위 부채꼴을 그린다.
+// UV 가운데 = 플레이어, +V = 정면, 가장자리(r = 1) = 사거리. Quad 크기는 AimPreview가 사거리 × 2로 맞춘다.
 Shader "DiceHammer/AimFan"
 {
     Properties

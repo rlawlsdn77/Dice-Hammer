@@ -1,15 +1,11 @@
+using System;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
-// 조합 관련 타입과 판정을 이 파일에 모아 둔다 (기획서 3-5)
+// 조합 관련 타입과 판정을 이 파일에 모아 둔다
 
-// 램프 칸 = 역할 (0 광역 공격 · 1 제어 · 2 방어·버프)
-public enum PairRole { Attack, Control, Support }
-
-// 조합 효과 8종 (기획서 3-5, 4-2)
-public enum PairEffectType { ChainBlast, LightningStorm, ChipRain, WallSlam, MarkAll, ShockBarrier, FreeSpin, DoubleDown }
-
-// 십자 칸 안내 (기획서 3-3): 금색 = 지금 치면 조합 완성, 은색 = 치면 다음 십자에 금색 칸이 생김
-public enum CellMark { None, Gold, Silver }
+// 조합 효과 (램프 칸마다 하나: ① 연쇄 폭발 · ② 벽꽝 · ③ 감전 보호막)
+public enum PairEffectType { ChainBlast, WallSlam, ShockBarrier }
 
 // 조합 1개 = 짝(면 2개) + 효과 1개. 램프 한 칸에 걸린다
 [System.Serializable]
@@ -33,24 +29,24 @@ public struct DicePair
         if (pipA == b && pipB == a) return true;
         return false;
     }
-
-    // 합 7이면 배너 "SEVEN BREAK!", 아니면 "COMBO!"
-    public bool IsSevenSum => pipA + pipB == 7;
 }
 
-// 조합 판정 · 램프 · 잭팟 · 새 조합 추첨. MonoBehaviour가 아닌 일반 클래스 (PlayerDice가 만들어서 보관할 예정)
+// 조합 판정 · 램프 · 잭팟.
+// 짝 3개는 판 시작 · 잭팟 때 무작위로 새로 뽑고(합 7 짝도 나올 수 있음), 램프 3칸이 다 켜지면 잭팟으로 램프를 끄고 잠시 잠근다.
 public class PairTracker
 {
     private PairConfig config;
-    private DicePair[] pairs = new DicePair[3];   // 칸 순서 = PairRole
+    private DicePair[] pairs = new DicePair[3];   // 지금 짝. 칸 순서 = 램프 칸 순서
     private bool[] isLampOn = new bool[3];
 
-    public int PreviousPip { get; private set; }          // 1타 전에 친 면 (= 지금 가운데)
+    public int PreviousPip { get; private set; }          // 1타 전에 친 면
     public int PreviousPreviousPip { get; private set; }  // 2타 전에 친 면. 0이면 기록 없음
-    public float LockRemainTime { get; private set; }     // 0보다 크면 잭팟 후 정산 중
-    public int Cycle { get; private set; }                // 0 = 첫 사이클 (합 7 짝)
+    public float LockRemainTime { get; private set; }     // 0보다 크면 잭팟 후 잠금 중
 
     public bool IsLocked => LockRemainTime > 0f;
+
+    // 짝을 새로 뽑을 때마다 알림. 짝 표시 UI가 받아서 다시 그린다
+    public event Action OnPairsRolled;
 
     public PairTracker(PairConfig config)
     {
@@ -67,18 +63,14 @@ public class PairTracker
         return isLampOn[slot];
     }
 
-    // 판 시작. 시작 가운데 면을 '직전에 친 면'으로 친다 (기획서 3-3 규칙 5)
+    // 판 시작. 짝을 뽑고, 시작 가운데 면을 '직전에 친 면'으로 친다
     public void Reset(int startCenterPip)
     {
         PreviousPip = startCenterPip;
         PreviousPreviousPip = 0;
         LockRemainTime = 0f;
-        Cycle = 0;
         TurnOffAllLamps();
-
-        // 첫 사이클: 1·6 연쇄 폭발 · 2·5 벽꽝 · 3·4 감전 보호막
-        for (int i = 0; i < pairs.Length; i++)
-            pairs[i] = config.firstPairs[i];
+        RollPairs();
     }
 
     // 매 프레임 호출. 잠금 시간을 줄인다
@@ -89,7 +81,7 @@ public class PairTracker
     }
 
     // 두 번 전 면 + pip이 꺼진 램프의 짝이면 그 칸 번호, 아니면 -1
-    public int FindSlot(int twoAgoPip, int pip)
+    private int FindSlot(int twoAgoPip, int pip)
     {
         if (twoAgoPip == 0 || IsLocked)
             return -1;
@@ -102,11 +94,10 @@ public class PairTracker
         return -1;
     }
 
-    // 스윙의 첫 타격마다 호출 (헛스윙 포함). 잠금 중에도 기록은 갱신한다.
-    // 조합이 터지면 터진 칸 번호, 아니면 -1. 효과 · 배너에는 GetPair가 아니라 brokenPair를 쓴다 (잭팟이면 짝이 다시 뽑히므로)
-    public int TryBreak(int currentPip, bool isHit, out DicePair brokenPair, out bool isJackpot)
+    // 스윙마다 판정이 끝날 때 호출 (헛스윙 포함). 잠금 중에도 기록은 갱신한다.
+    // 조합이 터지면 터진 칸 번호, 아니면 -1. 램프 3칸이 다 켜졌으면 isJackpot = true
+    public int TryBreak(int currentPip, bool isHit, out bool isJackpot)
     {
-        brokenPair = new DicePair();
         isJackpot = false;
 
         int slot = -1;
@@ -119,58 +110,28 @@ public class PairTracker
         if (slot < 0)
             return -1;
 
-        brokenPair = pairs[slot];
         isLampOn[slot] = true;
 
-        // 램프 3개가 다 켜지면 잭팟: 램프 끄고, 잠그고, 새 조합 뽑기
+        // 램프 3개가 다 켜지면 잭팟: 램프를 끄고, 잠그고, 짝을 새로 뽑는다 (잠금 동안 새 짝을 읽을 수 있게)
         if (isLampOn[0] && isLampOn[1] && isLampOn[2])
         {
             isJackpot = true;
             TurnOffAllLamps();
             LockRemainTime = config.jackpotLockTime;
             RollPairs();
-            Cycle++;
         }
         return slot;
     }
 
-    // 십자 네 칸(Dice.Directions 순서)의 안내를 marks에 채운다.
-    // twoAgoPip = 두 번 전 면. 평소에는 PreviousPreviousPip, 스윙 선딜 중(주사위는 굴렀고 기록은 아직)에는 PreviousPip
-    // 금색과 은색이 겹치면 금색. 네 칸이 모두 은색이면(합 7 짝처럼 어느 쪽이든 되는 경우) 은색은 그리지 않는다.
-    public void GetCellMarks(DiceFaces faces, int twoAgoPip, CellMark[] marks)
+    // 금색 칸: 지금 치면 조합이 완성되는 칸. 십자 네 칸(Dice.Directions 순서)을 isGold에 채운다.
+    // twoAgoPip = 두 번 전 면. 평소에는 PreviousPreviousPip, 스윙 시작부터 판정이 끝날 때까지(주사위는 굴렀고 기록은 아직)는 PreviousPip
+    public void GetGoldCells(DiceFaces faces, int twoAgoPip, bool[] isGold)
     {
-        int silverCount = 0;
-        foreach (Vector2Int dir in Dice.Directions)
-        {
-            if (IsSilverCell(faces, dir))
-                silverCount++;
-        }
-        bool showSilver = silverCount < Dice.Directions.Length;
-
         for (int i = 0; i < Dice.Directions.Length; i++)
         {
-            Vector2Int dir = Dice.Directions[i];
-            int pip = Dice.FaceAt(faces, dir);
-
-            if (FindSlot(twoAgoPip, pip) >= 0)
-                marks[i] = CellMark.Gold;
-            else if (showSilver && IsSilverCell(faces, dir))
-                marks[i] = CellMark.Silver;
-            else
-                marks[i] = CellMark.None;
+            int pip = Dice.FaceAt(faces, Dice.Directions[i]);
+            isGold[i] = FindSlot(twoAgoPip, pip) >= 0;
         }
-    }
-
-    // 은색 칸: 이 칸을 치면 다음 십자에 금색 칸이 생김. 그때의 두 번 전 면은 지금 가운데다
-    private bool IsSilverCell(DiceFaces faces, Vector2Int dir)
-    {
-        DiceFaces next = Dice.Roll(faces, dir);
-        foreach (Vector2Int nextDir in Dice.Directions)
-        {
-            if (FindSlot(faces.Center, Dice.FaceAt(next, nextDir)) >= 0)
-                return true;
-        }
-        return false;
     }
 
     private void TurnOffAllLamps()
@@ -179,7 +140,8 @@ public class PairTracker
             isLampOn[i] = false;
     }
 
-    // 면 6개를 섞어서 앞에서부터 2개씩 짝 3개로 나누고(직전과 같은 나눔이면 다시 섞음), 칸마다 효과를 하나씩 뽑는다
+    // 면 6개를 섞어서 앞에서부터 2개씩 짝 3개로 나눈다. 직전과 같은 나눔이면 다시 섞는다.
+    // 효과는 칸마다 고정(PairConfig.slotEffects)
     private void RollPairs()
     {
         int[] faces = { 1, 2, 3, 4, 5, 6 };
@@ -188,10 +150,10 @@ public class PairTracker
             Shuffle(faces);
 
         for (int slot = 0; slot < pairs.Length; slot++)
-        {
-            PairEffectType effect = config.PickEffect((PairRole)slot, pairs[slot].effect);
-            pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], effect);
-        }
+            pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], config.slotEffects[slot]);
+
+        if (OnPairsRolled != null)
+            OnPairsRolled();
     }
 
     // 배열을 무작위로 섞는다 (뒤에서부터 하나씩 앞쪽 아무 칸과 맞바꿈)
@@ -206,24 +168,20 @@ public class PairTracker
         }
     }
 
-    // faces를 2개씩 묶은 3쌍이 지금 pairs와 같은 나눔인지 (칸 순서 무시)
+    // faces를 2개씩 묶은 3쌍이 지금 짝과 같은 나눔인지 (칸 순서 · 짝 안의 순서는 무시)
     private bool IsSameSplit(int[] faces)
     {
         for (int i = 0; i < faces.Length; i += 2)
         {
-            if (HasPair(faces[i], faces[i + 1]) == false)
+            bool isFound = false;
+            foreach (DicePair pair in pairs)
+            {
+                if (pair.IsPairOf(faces[i], faces[i + 1]))
+                    isFound = true;
+            }
+            if (isFound == false)
                 return false;
         }
         return true;
-    }
-
-    private bool HasPair(int a, int b)
-    {
-        foreach (DicePair pair in pairs)
-        {
-            if (pair.IsPairOf(a, b))
-                return true;
-        }
-        return false;
     }
 }

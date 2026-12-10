@@ -2,73 +2,74 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
-// 플레이어 이동 · 바라보는 방향 · 방향키 굴림 (기획서 3-1, 3-2, 3-4).
-// 방향키 입력 버퍼 · 쿨다운 · 스윙 중 감속은 PlayerSwing을 만들 때 그쪽으로 옮긴다 (작업현황 4-1 7번).
+// 플레이어 입력을 받아 이동(UpdateMove)과 스윙(UpdateSwing)을 처리한다.
+// 휘두르는 동작 · 판정 · 조합은 PlayerSwing이 하고, 여기서는 언제 휘두를지만 정한다.
 public class PlayerController : MonoBehaviour
 {
-    public PlayerConfig playerConfig;
-    public SwingConfig swingConfig;
-    public CharacterController characterController;
-    public PlayerDice playerDice;
+    [SerializeField] private PlayerConfig playerConfig;
+    [SerializeField] private SwingConfig swingConfig;   // 입력 버퍼 시간
 
     // 바라보는 방향으로 돌릴 Transform
     [SerializeField] private Transform body;
 
-    // 인풋 액션 모음
+    private CharacterController characterController;
+    private PlayerSwing playerSwing;
     private InputAction moveAction;
     private InputAction rollAction;
-
     private Vector3 velocity;
-    private float swingElapsedTime;   // 마지막 스윙 뒤 지난 시간
 
-    // 입력 버퍼: 쿨다운 중에 누른 방향키를 기억해 뒀다가 쿨다운이 끝나면 굴린다
-    private bool hasBufferedRoll = false;
-    private Vector2Int bufferedRollDir;
+    // 입력 버퍼: 쿨다운 중에 누른 방향키를 기억해 뒀다가 쿨다운이 끝나면 휘두른다
+    private Vector2Int bufferedRollDir;   // (0, 0)이면 비어 있음
     private float bufferedRollTime;
 
     // 바라보는 방향 = 마지막 이동 방향 (휘두르는 방향, 공격 범위 부채꼴 방향). 월드 기준, 길이 1
     public Vector3 Facing { get; private set; }
 
-    // 스윙 시작 뒤 baseSwingDuration이 안 지났으면 스윙 중
-    public bool IsSwinging => swingElapsedTime < swingConfig.baseSwingDuration;
-
-    // 스윙 시작 뒤 swingCooldown이 안 지났으면 아직 다음 스윙을 못 한다
-    private bool IsSwingCooldown => swingElapsedTime < swingConfig.swingCooldown;
+    // 발 위치 (CharacterController 바닥 가운데). 플레이어 피벗은 몸 가운데라서 따로 구한다
+    public Vector3 FootPosition
+    {
+        get
+        {
+            Bounds bounds = characterController.bounds;
+            return new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        }
+    }
 
     private void Awake()
     {
-        // 인풋시스템에서 Move와 Roll 액션을 읽어온다
+        characterController = GetComponent<CharacterController>();
+        playerSwing = GetComponent<PlayerSwing>();
+
+        // 인풋시스템에서 이동(WASD) · 굴림(방향키) 액션을 읽어온다
         moveAction = InputSystem.actions.FindAction("Move");
         rollAction = InputSystem.actions.FindAction("Roll");
 
         // 처음 바라보는 방향 = 화면 위쪽
         Facing = playerConfig.ScreenToWorld(Vector2.up);
-
-        // 처음에는 바로 휘두를 수 있게 쿨다운이 다 지난 것으로 시작
-        swingElapsedTime = swingConfig.swingCooldown;
     }
 
     private void Update()
     {
-        // 스윙 틱을 계산한다
-        swingElapsedTime += Time.deltaTime;
+        // 이동을 먼저 해야 이번 프레임에 바꾼 방향으로 휘두른다
         UpdateMove();
-        UpdateRoll();
+        UpdateSwing();
     }
 
+    // WASD 화면 기준 이동과 바라보는 방향(8방향)
     private void UpdateMove()
     {
         // 1. 입력 읽기. 화면 기준 (x = 오른쪽, y = 위). 아주 조금 기운 스틱은 입력 없음으로 본다
         Vector2 input = moveAction.ReadValue<Vector2>();
         bool hasInput = input.magnitude > 0.1f;
+        bool isSwinging = playerSwing.IsSwinging;
 
         // 2. 바라보는 방향: 입력하면 바로 바뀐다 (멈춰도 마지막 방향 유지). 스윙 중에는 안 바뀐다
-        if (hasInput && IsSwinging == false)
+        if (hasInput && isSwinging == false)
             Facing = playerConfig.ScreenToWorld(SnapTo8Directions(input));
 
         // 3. 이동: 지금 속도를 목표 속도 쪽으로 조금씩 바꾼다 (입력 있으면 가속, 없으면 감속)
         float speed = playerConfig.moveSpeed;
-        if (IsSwinging)
+        if (isSwinging)
             speed = speed * playerConfig.swingMoveSpeedRate;   // 스윙 중에는 느리게
 
         float rate = playerConfig.moveDeceleration;
@@ -87,39 +88,28 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    // 바라보는 방향은 8방향
-    // Atan2 쓰는 이유 : (1,1)과 (-1,-1)은 기울기가 모두 1이기 때문에 어느 방향으로 가는지 모름
-    private Vector2 SnapTo8Directions(Vector2 input)
+    // 방향키를 버퍼에 담았다가, 휘두를 수 있게 되면 PlayerSwing에 휘두르라고 한다
+    private void UpdateSwing()
     {
-        float angle = Mathf.Atan2(input.y, input.x) * Mathf.Rad2Deg;   // 오른쪽 = 0°, 위 = 90°
-        float snappedAngle = Mathf.Round(angle / 45f) * 45f;
-
-        float radian = snappedAngle * Mathf.Deg2Rad;
-        return new Vector2(Mathf.Cos(radian), Mathf.Sin(radian));
-    }
-
-    private void UpdateRoll()
-    {
-        // 이번 프레임에 누른 방향키가 있으면 버퍼에 기억 (나중에 누른 키가 덮어씀)
+        // 1. 이번 프레임에 누른 방향키가 있으면 버퍼에 기억 (나중에 누른 키가 덮어씀)
         Vector2Int pressedDir = ReadPressedRollDirection();
         if (pressedDir != Vector2Int.zero)
         {
-            hasBufferedRoll = true;
             bufferedRollDir = pressedDir;
             bufferedRollTime = Time.time;
         }
 
-        if (hasBufferedRoll == false || IsSwingCooldown)
-            return;
+        // 2. 쿨다운이 끝났고 버퍼에 키가 있으면 휘두른다. 너무 오래전에 누른 키는 버린다
+        bool hasBufferedRoll = bufferedRollDir != Vector2Int.zero;
+        if (hasBufferedRoll && playerSwing.CanSwing)
+        {
+            if (Time.time - bufferedRollTime <= swingConfig.inputBufferTime)
+                playerSwing.Swing(bufferedRollDir);
+            bufferedRollDir = Vector2Int.zero;   // 버퍼 비우기
+        }
 
-        hasBufferedRoll = false;
-
-        // 너무 오래전에 누른 키는 버린다
-        if (Time.time - bufferedRollTime > swingConfig.inputBufferTime)
-            return;
-
-        swingElapsedTime = 0f;
-        playerDice.Roll(bufferedRollDir);
+        // 3. 스윙 진행 (판정 · 조합)
+        playerSwing.Tick();
     }
 
     // 이번 프레임에 새로 누른 방향키의 방향. 없으면 (0, 0)
@@ -146,5 +136,16 @@ public class PlayerController : MonoBehaviour
         }
 
         return result;
+    }
+
+    // 바라보는 방향은 8방향
+    // Atan2 쓰는 이유 : (1,1)과 (-1,-1)은 기울기가 모두 1이기 때문에 어느 방향으로 가는지 모름
+    private Vector2 SnapTo8Directions(Vector2 input)
+    {
+        float angle = Mathf.Atan2(input.y, input.x) * Mathf.Rad2Deg;   // 오른쪽 = 0°, 위 = 90°
+        float snappedAngle = Mathf.Round(angle / 45f) * 45f;
+
+        float radian = snappedAngle * Mathf.Deg2Rad;
+        return new Vector2(Mathf.Cos(radian), Mathf.Sin(radian));
     }
 }

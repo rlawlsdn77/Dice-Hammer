@@ -1,10 +1,11 @@
 using TMPro;
 using UnityEngine;
 
-// 발밑 십자 전개도 표시 (기획서 3-3). PlayerDice.OnRolled를 구독해서 다섯 칸의 숫자를 갱신한다.
-// 아직 없는 것: 짝 색 · 면 아이콘 · 금색/은색 칸 · 가운데 칸 튀어오름 · 그리는 순서(Render Objects).
+// 발밑 십자 전개도에 주사위 다섯 면의 숫자를 그린다.
+// PlayerDice.OnRolled를 구독해서 굴릴 때마다 다시 그린다.
 public class CrossNetView : MonoBehaviour
 {
+    [SerializeField] private PlayerConfig playerConfig;
     [SerializeField] private PlayerDice playerDice;
     [SerializeField] private TMP_Text centerText;
     [SerializeField] private TMP_Text upText;
@@ -18,13 +19,10 @@ public class CrossNetView : MonoBehaviour
 
     private void Start()
     {
-        // PlayerConfig는 같은 오브젝트(Player)의 PlayerController가 들고 있는 것을 쓴다.
-        PlayerConfig playerConfig = playerDice.GetComponent<PlayerController>().playerConfig;
-        
-        // 설정 '작게'(0.6m)는 설정 화면을 만들 때 crossCellSizeSmall로 바꿔 넣는다.
+        // 칸 크기에 맞춰 십자 전체 배율을 정한다
         float scale = playerConfig.crossCellSize / CellSizeAtScaleOne;
         transform.localScale = new Vector3(scale, scale, scale);
-        
+
         // 카메라도 Player 오브젝트도 돌지 않으므로(모델은 body만 돔) 처음에 한 번만 정한다
         transform.rotation = playerConfig.GetScreenRotation();
     }

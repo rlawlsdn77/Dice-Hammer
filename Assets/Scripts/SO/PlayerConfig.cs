@@ -1,8 +1,7 @@
 using UnityEngine;
 
-// 플레이어 기본 수치 (기획서 4-1, 5 PlayerConfig).
-// 지금 코드가 쓰는 값만 둔다. 체력 · 대시 · 설정 화면(가깝게 · 넓게 · 십자 작게) 값은
-// 그 기능을 만들 때 기획서 4-1 · 5절 값으로 추가한다.
+// 플레이어 이동 · 카메라 · 십자 수치와 화면 ↔ 월드 방향 변환.
+// 지금 코드가 쓰는 값만 둔다.
 [CreateAssetMenu(fileName = "PlayerConfig", menuName = "Scriptable Objects/PlayerConfig")]
 public class PlayerConfig : ScriptableObject
 {
