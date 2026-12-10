@@ -14,8 +14,11 @@ public class PlayerController : MonoBehaviour
 
     private CharacterController characterController;
     private PlayerSwing playerSwing;
+    
     private InputAction moveAction;
     private InputAction rollAction;
+    private InputAction dashAction;
+    
     private Vector3 velocity;
 
     // 입력 버퍼: 쿨다운 중에 누른 방향키를 기억해 뒀다가 쿨다운이 끝나면 휘두른다
@@ -43,16 +46,28 @@ public class PlayerController : MonoBehaviour
         // 인풋시스템에서 이동(WASD) · 굴림(방향키) 액션을 읽어온다
         moveAction = InputSystem.actions.FindAction("Move");
         rollAction = InputSystem.actions.FindAction("Roll");
+        dashAction = InputSystem.actions.FindAction("Dash");
 
         // 처음 바라보는 방향 = 화면 위쪽 (+Z)
         Facing = Vector3.forward;
     }
 
+
+    public float dashTick = 0;
+    
     private void Update()
     {
         // 이동을 먼저 해야 이번 프레임에 바꾼 방향으로 휘두른다
         UpdateMove();
         UpdateSwing();
+        
+        dashTick += Time.deltaTime;
+        
+        if (dashAction.ReadValue<float>() > 0.1f && dashTick > playerConfig.dashCoolTime)
+        {
+            dashTick = 0;
+            transform.Translate(Facing * Time.deltaTime * playerConfig.dashSpeed);
+        }
     }
 
     // WASD 화면 기준 이동과 바라보는 방향(8방향)
