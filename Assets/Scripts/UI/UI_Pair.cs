@@ -31,17 +31,4 @@ public class UI_Pair : MonoBehaviour
         Pair_2.SetText($"2번 짝 : {tracker.GetPair(1).pipA} / {tracker.GetPair(1).pipB}");
         Pair_3.SetText($"3번 짝 : {tracker.GetPair(2).pipA} / {tracker.GetPair(2).pipB}");
     }
-
-
-    private void Update()
-    {
-        if (Keyboard.current.f5Key.wasPressedThisFrame)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                DicePair pair = playerDice.PairTracker.GetPair(i);
-                Debug.Log($"현재 짝은 {pair.pipA}, {pair.pipB} 입니다.");
-            }
-        }
-    }
 }
