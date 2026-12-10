@@ -11,7 +11,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 장르 · 시점 | 웨이브 아레나 액션 로그라이트 + 주사위 회전 · 3D 고정 쿼터뷰 (카메라 회전 없음) |
+| 장르 · 시점 | 웨이브 아레나 액션 로그라이트 + 주사위 회전 · 3D 고정 시점 (+Z 쪽을 50° 내려다봄, 카메라 회전 없음) |
 | 플랫폼 · 엔진 | PC (Windows x64) / Steam · Unity 6.3 LTS + URP |
 | 한 판 | 아레나 1개, 7웨이브 (7웨이브째 보스 '딜러'), **12~15분** |
 | 조작 · 언어 | 키보드 (`WASD` 이동·조준 · `↑↓←→` 칠 면 고르기 + 즉시 스윙 · `Shift` + 방향키 차지 · `Space` 대시 · `Tab` 면 정보 · `Esc` 일시정지) · 한국어 (영어는 출시 후) |
@@ -94,7 +94,7 @@
 - **이동 가속:** 0.1초 만에 최고 속도(가속 60 m/s²), 손을 떼면 0.1초 안에 멈춥니다(감속 80 m/s²). 바라보는 방향은 가속과 상관없이 입력 즉시 바뀌고, 캐릭터 모델은 초당 1080°로 따라 돕니다.
 - **스윙 중 이동**은 속도 30%로 느려집니다. 스윙은 선딜 → 판정 → 후딜 순이고, **판정이 끝난 뒤 후딜은 대시로 끊을 수 있습니다.** 2 연타처럼 여러 번 치는 면은 마지막 타격까지가 판정입니다.
 - **대시:** 3.5m, 0.2초, 시작부터 0.15초 무적, 쿨다운 0.8초. 대시는 주사위를 굴리지 않습니다. 회피와 함께 방패병 등 뒤를 잡는 자리 옮기기에 씁니다.
-- **카메라:** 정사영 쿼터뷰(높이 각 50°, 방위 45°)이고 **회전하지 않습니다.** **화면 세로 약 15m**(설정 '보통')를 보여 줘서 아레나가 다 보이지는 않아도 주변이 꽤 보입니다. 아레나 전체(24m)를 담으면 십자 칸이 너무 작아져서(720p에서 칸당 약 20px) 이보다 넓게는 잡지 않습니다. 설정에서 '가깝게'(12m, 십자가 크게 보임)와 '넓게'(아레나 거의 전체, 캐릭터 쪽으로 최대 3m만 따라감)도 고를 수 있습니다.
+- **카메라:** 정사영 카메라(높이 각 50°, **방위 0°**: 화면 오른쪽 = 월드 +X, 화면 위 = 월드 +Z)이고 **회전하지 않습니다.** 화면 방향과 월드 축이 같아서 입력 · 십자 · 데드존에 방향 변환이 없습니다(12-10). **화면 세로 약 15m**(설정 '보통')를 보여 줘서 아레나가 다 보이지는 않아도 주변이 꽤 보입니다. 아레나 전체(24m)를 담으면 십자 칸이 너무 작아져서(720p에서 칸당 약 20px) 이보다 넓게는 잡지 않습니다. 설정에서 '가깝게'(12m, 십자가 크게 보임)와 '넓게'(아레나 거의 전체, 캐릭터 쪽으로 최대 3m만 따라감)도 고를 수 있습니다.
 - **카메라 데드존:** 화면 가운데에 바닥 기준 가로 8m × 세로 4.5m 상자(데드존)가 있고, 플레이어가 그 안에서 움직일 때는 카메라가 가만히 있습니다. 상자 밖으로 나가려 할 때만 나간 만큼 따라갑니다. 짧게 오가는 움직임에 화면이 따라 흔들리지 않게 하려는 것입니다.
 - **화면 밖 경고 표시:** 화면 밖의 적과 공격은 화면 가장자리에 그 방향 삼각형으로 표시합니다 (최대 40개). 빨강 = 적, 깜빡이는 빨강 = 공격 예고·돌진 중인 적 · 딜러의 칩 폭격 원 · 날아오는 카드, 주황 = 스폰 예고, 분홍 = 딜러.
 - **아레나 '세븐스 핏':** 지름 24m 팔각형 초록 펠트 바닥. 가장자리는 높이 0.8m의 **레일**(카지노 테이블 가장자리)이고, 넉백된 적이 부딪히면 벽 충돌로 판정합니다. 바깥은 네온 조명과 관중석입니다.
@@ -225,7 +225,7 @@ public static class Dice
 
 - 아이콘은 십자 칸, 망치 머리, 주사위 머리 경호원의 머리 숫자, 보스 딜러의 숫자 표시, 각인소 칸에 같이 씁니다. 아이콘 6개를 한 번 만들어 모든 곳에서 다시 씁니다.
 - **금색 칸 = 지금 치면 조합 완성** (아래 3-5). 금색 테두리로 깜빡입니다 (글자는 띄우지 않음). 칸은 방향이 아니라 **'두 번 전 면'과 짝을 이루는 면이 있는 칸**으로 찾으므로 차지 스윙으로 섞인 뒤에도 맞습니다. 스윙 시작부터 판정이 끝날 때까지(주사위는 이미 굴렀지만 기록은 판정이 끝날 때 바뀜)는 곧 갱신될 기록으로 미리 계산합니다. 그 짝의 램프가 꺼져 있고 잠금 중이 아닐 때만 표시합니다.
-- **십자는 캐릭터보다 나중에 그립니다.** 50° 쿼터뷰에서는 위 칸이 캐릭터 몸에 가려지므로 십자를 항상 위에 그리고, 캐릭터는 반투명 실루엣으로 십자 위에 한 번 더 그려 둘 다 보이게 합니다. 구현은 URP Renderer의 **Render Objects** 3개로 순서를 정합니다: ① `CrossNet` 레이어(깊이 테스트 Always) → ② `Player` 실루엣 → ③ `Telegraph`(적 공격 예고).
+- **십자는 캐릭터보다 나중에 그립니다.** 50°로 내려다보면 위 칸이 캐릭터 몸에 가려지므로 십자를 항상 위에 그리고, 캐릭터는 반투명 실루엣으로 십자 위에 한 번 더 그려 둘 다 보이게 합니다. 구현은 URP Renderer의 **Render Objects** 3개로 순서를 정합니다: ① `CrossNet` 레이어(깊이 테스트 Always) → ② `Player` 실루엣 → ③ `Telegraph`(적 공격 예고).
 - **적이 십자 위에 서면 십자를 옅게(55%)** 해서 붙어 있는 적의 몸이 보이게 하고, 적의 **공격 예고 테두리는 십자보다 위에** 그립니다 (3-7).
 - 가운데 칸은 친 순간 밝게 튀어 올랐다 가라앉습니다 (0.15초).
 
@@ -771,7 +771,7 @@ Assets/
 | ScriptableObject | 주요 필드 |
 |---|---|
 | (공통) | 아래는 완성 목표 필드입니다. 코드에는 **그 기능이 쓰는 필드만** 두고, 기능을 만들 때 이 표의 값으로 추가합니다. |
-| `PlayerConfig` | `maxHealth` 100, `moveSpeed` 6, `swingMoveSpeedRate` 0.3, `moveAcceleration` 60, `moveDeceleration` 80, `turnSpeed` 1080, `dashDistance` 3.5, `dashDuration` 0.2, `dashInvincibleTime` 0.15, `dashCooldown` 0.8, `hurtInvincibleTime` 0.6, `waveClearHeal` 10, 카메라 각도(50°·45°)·화면 세로 `viewHeight` 15(설정 가깝게 12 · 넓게 22, 넓게일 때 최대 추적 거리 3)(데드존 크기는 `CameraFollow`에), `crossCellSize` 0.8(작게 0.6), `crossDimAlpha` 0.55 |
+| `PlayerConfig` | `maxHealth` 100, `moveSpeed` 6, `swingMoveSpeedRate` 0.3, `moveAcceleration` 60, `moveDeceleration` 80, `turnSpeed` 1080, `dashDistance` 3.5, `dashDuration` 0.2, `dashInvincibleTime` 0.15, `dashCooldown` 0.8, `hurtInvincibleTime` 0.6, `waveClearHeal` 10, 카메라 각도 `cameraPitch` 50(방위는 0°로 고정이라 필드 없음)·화면 세로 `viewHeight` 15(설정 가깝게 12 · 넓게 22, 넓게일 때 최대 추적 거리 3)(데드존 크기는 `CameraFollow`에), `crossCellSize` 0.8(작게 0.6), `crossDimAlpha` 0.55 |
 | `SwingConfig` | `hitRange` 2.2, `hitAngle` 90, `windupTime` 0.1 · `activeTime` 0.05 · `recoveryTime` 0.15 (합 0.3), `swingCooldown` 1, `inputBufferTime` 0.2(대시 중이면 대시 끝까지), `aimAssistAngle` 70, `aimAssistExtraRange` 0.8, `chargeTime` 0.6 (`Shift` + 방향키, 방향키 유지만으로는 반복·차지 없음), `chargeMoveSpeedRate` 0.5, `chargeDamageRate` 2, `cheerChargeTime` 0.2, `cheerDamageRate` 3, `cheerShockwaveRadius` 4, `cheerShockwaveDamage` 30 |
 | `FaceData` ×6 | `faceId`, `pip`, `faceType`, `displayName`, `faceColor`, `faceIcon`(색약 대응 아이콘), `damage`, `hitCount`, 효과 수치(`markDuration`·`markDamageBonus`·`comboInterval` 0.1·`chainCount`·`chainRange`·`chainDamage`·`barrierDuration`·`barrierLayers` 1·`knockbackDistance`·`blastOffset`·`blastRadius`) |
 | `PairEffectData` ×3 | `pairEffectId`, `effectType`, `displayName`, `icon`, 효과 수치(`chainBlastDamage` 30·`chainBlastRadius` 2 / `wallSlamKnockback` 6·`wallSlamDamage` 30·`wallSlamEnemyCollision` false / `shockBarrierTime` 6·`shockRadius` 3·`shockDamage` 20) |
@@ -808,7 +808,7 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 | `FaceEffectRunner` · `PairEffectRunner` | 면 효과 6종 / 조합 효과 3종 실행 |
 | `CrossNetView` · `PairLampView` · `AimPreview` | 발밑 십자(월드 공간 오브젝트, `OnRolled` 구독. 숫자 + 면 아이콘, 금색 칸, 적이 올라서면 옅게) / 위쪽 램프 UI(짝·효과 이름, 잠금 회전) / 바닥 공격 범위 부채꼴 |
 | `FaceInfoPanel` · `OffscreenIndicator` | 면 정보 패널 (간단히·자세히·끄기) / 화면 밖 적 표시 |
-| `CameraFollow` | 정사영 쿼터뷰 카메라. 데드존(가로 8m × 세로 4.5m) 밖으로 나갈 때만 따라감, 에디터에서 데드존을 초록 상자로 표시 |
+| `CameraFollow` | 정사영 카메라(50°, 방위 0°). 데드존(가로 8m × 세로 4.5m) 밖으로 나갈 때만 따라감, 에디터에서 데드존을 초록 상자로 표시 |
 | `HitFeel` | `HitStop(time)` · `Shake(strength)` 두 함수 (타격감 5단계) |
 | `Enemy` + 4종(`Enemy` 상속) · `DealerBoss` | 적 AI (상태 머신, **CharacterController**로 플레이어를 직접 쫓음 · 넉백과 벽 충돌도 같은 `Move`로 처리, NavMesh는 쓰지 않음) / 보스 사이클 |
 | `EnemyPool` | 적 오브젝트 풀. 미리 만들어 꺼 두고 `Get(위치)`로 꺼내고 `Return(적)`으로 돌려놓음. 미리 만든 수(`poolCount`)가 동시에 나올 수 있는 최대 수이고, 다 나와 있으면 `Get`이 `null`을 돌려줌(부르는 쪽이 확인). 이펙트 · 칩 풀은 필요할 때 종류별로 따로 |

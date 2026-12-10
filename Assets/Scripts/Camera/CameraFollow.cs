@@ -1,15 +1,15 @@
 using UnityEngine;
 
-// 정사영 쿼터뷰 카메라. 플레이어가 데드존 상자 밖으로 나간 만큼만 따라간다.
-// 카메라는 회전하지 않는다. 데드존은 씬 뷰에 초록 상자로 보인다.
+// 정사영 카메라(+Z 쪽을 50° 내려다봄). 플레이어가 데드존 상자 밖으로 나간 만큼만 따라간다.
+// 카메라는 회전하지 않아서 화면 오른쪽 = +X, 화면 위 = +Z. 데드존은 씬 뷰에 초록 상자로 보인다.
 public class CameraFollow : MonoBehaviour
 {
-    [SerializeField] private PlayerConfig playerConfig;   // 각도 · 화면 세로는 여기서 읽음
+    [SerializeField] private PlayerConfig playerConfig;   // 내려다보는 각 · 화면 세로는 여기서 읽음
     [SerializeField] private Transform target;            // 따라갈 대상 (Player)
 
     [Header("데드존 (바닥 기준 m)")]
-    [SerializeField] private float deadZoneWidth = 8f;     // 화면 가로 방향 폭
-    [SerializeField] private float deadZoneDepth = 4.5f;   // 화면 세로 방향(바닥 앞뒤) 길이
+    [SerializeField] private float deadZoneWidth = 8f;     // 화면 가로 방향(X) 폭
+    [SerializeField] private float deadZoneDepth = 4.5f;   // 화면 세로 방향(Z) 길이
 
     // 대상에서 카메라까지 거리. 정사영이라 화면 크기와는 상관없고, 벽 · 적이 잘리지 않을 만큼만 멀면 된다
     [SerializeField] private float distance = 30f;
@@ -25,7 +25,7 @@ public class CameraFollow : MonoBehaviour
         cam.orthographicSize = playerConfig.viewHeight * 0.5f;
 
         // 카메라는 회전하지 않으므로 처음에 한 번만 정한다
-        transform.rotation = Quaternion.Euler(playerConfig.cameraPitch, playerConfig.cameraYaw, 0f);
+        transform.rotation = Quaternion.Euler(playerConfig.cameraPitch, 0f, 0f);
 
         // 처음에는 플레이어를 화면 가운데에 둔다
         focusPoint = target.position;
@@ -34,21 +34,21 @@ public class CameraFollow : MonoBehaviour
     // 플레이어가 Update에서 움직인 뒤에 따라가야 떨리지 않는다
     private void LateUpdate()
     {
-        // 1. 플레이어가 데드존 가운데에서 얼마나 떨어져 있는지 (화면 기준: x = 오른쪽, y = 위, 단위 m)
-        Vector2 offset = playerConfig.WorldToScreen(target.position - focusPoint);
+        // 1. 플레이어가 데드존 가운데에서 얼마나 떨어져 있는지 (x = 화면 오른쪽, z = 화면 위, 단위 m)
+        Vector3 offset = target.position - focusPoint;
 
         // 2. 상자 밖으로 나간 만큼만 카메라를 옮긴다 (상자 안이면 0)
         float halfWidth = deadZoneWidth * 0.5f;
         float halfDepth = deadZoneDepth * 0.5f;
-        Vector2 move = Vector2.zero;
+        Vector3 move = Vector3.zero;
 
         if (offset.x > halfWidth) move.x = offset.x - halfWidth;
         else if (offset.x < -halfWidth) move.x = offset.x + halfWidth;
 
-        if (offset.y > halfDepth) move.y = offset.y - halfDepth;
-        else if (offset.y < -halfDepth) move.y = offset.y + halfDepth;
+        if (offset.z > halfDepth) move.z = offset.z - halfDepth;
+        else if (offset.z < -halfDepth) move.z = offset.z + halfDepth;
 
-        focusPoint = focusPoint + playerConfig.ScreenToWorld(move);
+        focusPoint = focusPoint + move;
         focusPoint.y = target.position.y;   // 높이는 플레이어를 그대로 따라간다
 
         // 3. 카메라 자리 = 바라보는 점에서 카메라가 보는 방향의 반대로 distance만큼 물러난 곳
@@ -74,10 +74,10 @@ public class CameraFollow : MonoBehaviour
         // 상자의 네 모서리 (화면 기준으로 왼쪽 아래 → 오른쪽 아래 → 오른쪽 위 → 왼쪽 위)
         float halfWidth = deadZoneWidth * 0.5f;
         float halfDepth = deadZoneDepth * 0.5f;
-        Vector3 corner1 = center + playerConfig.ScreenToWorld(new Vector2(-halfWidth, -halfDepth));
-        Vector3 corner2 = center + playerConfig.ScreenToWorld(new Vector2(halfWidth, -halfDepth));
-        Vector3 corner3 = center + playerConfig.ScreenToWorld(new Vector2(halfWidth, halfDepth));
-        Vector3 corner4 = center + playerConfig.ScreenToWorld(new Vector2(-halfWidth, halfDepth));
+        Vector3 corner1 = center + new Vector3(-halfWidth, 0f, -halfDepth);
+        Vector3 corner2 = center + new Vector3(halfWidth, 0f, -halfDepth);
+        Vector3 corner3 = center + new Vector3(halfWidth, 0f, halfDepth);
+        Vector3 corner4 = center + new Vector3(-halfWidth, 0f, halfDepth);
 
         Gizmos.color = Color.green;
         Gizmos.DrawLine(corner1, corner2);

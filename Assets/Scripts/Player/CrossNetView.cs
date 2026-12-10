@@ -22,9 +22,6 @@ public class CrossNetView : MonoBehaviour
         // 칸 크기에 맞춰 십자 전체 배율을 정한다
         float scale = playerConfig.crossCellSize / CellSizeAtScaleOne;
         transform.localScale = new Vector3(scale, scale, scale);
-
-        // 카메라도 Player 오브젝트도 돌지 않으므로(모델은 body만 돔) 처음에 한 번만 정한다
-        transform.rotation = playerConfig.GetScreenRotation();
     }
 
     private void OnEnable()

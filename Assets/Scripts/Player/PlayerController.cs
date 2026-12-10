@@ -44,8 +44,8 @@ public class PlayerController : MonoBehaviour
         moveAction = InputSystem.actions.FindAction("Move");
         rollAction = InputSystem.actions.FindAction("Roll");
 
-        // 처음 바라보는 방향 = 화면 위쪽
-        Facing = playerConfig.ScreenToWorld(Vector2.up);
+        // 처음 바라보는 방향 = 화면 위쪽 (+Z)
+        Facing = Vector3.forward;
     }
 
     private void Update()
@@ -65,7 +65,7 @@ public class PlayerController : MonoBehaviour
 
         // 2. 바라보는 방향: 입력하면 바로 바뀐다 (멈춰도 마지막 방향 유지). 스윙 중에는 안 바뀐다
         if (hasInput && isSwinging == false)
-            Facing = playerConfig.ScreenToWorld(SnapTo8Directions(input));
+            Facing = ToFloorDirection(SnapTo8Directions(input));
 
         // 3. 이동: 지금 속도를 목표 속도 쪽으로 조금씩 바꾼다 (입력 있으면 가속, 없으면 감속)
         float speed = playerConfig.moveSpeed;
@@ -76,7 +76,7 @@ public class PlayerController : MonoBehaviour
         if (hasInput)
             rate = playerConfig.moveAcceleration;
 
-        Vector3 targetVelocity = playerConfig.ScreenToWorld(input) * speed;   // 화면 기준 입력 → 월드 방향
+        Vector3 targetVelocity = ToFloorDirection(input) * speed;
         velocity = Vector3.MoveTowards(velocity, targetVelocity, rate * Time.deltaTime);
         characterController.Move(velocity * Time.deltaTime);
 
@@ -136,6 +136,12 @@ public class PlayerController : MonoBehaviour
         }
 
         return result;
+    }
+
+    // 화면 기준 입력(x = 오른쪽, y = 위) → 바닥 방향. 카메라가 옆으로 돌지 않아서 화면 오른쪽 = +X, 화면 위 = +Z
+    private Vector3 ToFloorDirection(Vector2 input)
+    {
+        return new Vector3(input.x, 0f, input.y);
     }
 
     // 바라보는 방향은 8방향

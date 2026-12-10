@@ -18,6 +18,5 @@ MonoBehaviour:
   moveDeceleration: 80
   turnSpeed: 1080
   cameraPitch: 50
-  cameraYaw: 45
   viewHeight: 15
   crossCellSize: 0.8
