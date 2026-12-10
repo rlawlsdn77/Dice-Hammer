@@ -17,6 +17,9 @@ MonoBehaviour:
   moveAcceleration: 60
   moveDeceleration: 80
   turnSpeed: 1080
+  dashDistance: 3.5
+  dashDuration: 0.2
+  dashCooldown: 0.8
   cameraPitch: 50
   viewHeight: 15
   crossCellSize: 0.8

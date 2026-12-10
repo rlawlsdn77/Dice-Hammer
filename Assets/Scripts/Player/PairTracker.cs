@@ -152,8 +152,7 @@ public class PairTracker
         for (int slot = 0; slot < pairs.Length; slot++)
             pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], config.slotEffects[slot]);
 
-        if (OnPairsRolled != null)
-            OnPairsRolled();
+        OnPairsRolled?.Invoke();
     }
 
     // 배열을 무작위로 섞는다 (뒤에서부터 하나씩 앞쪽 아무 칸과 맞바꿈)

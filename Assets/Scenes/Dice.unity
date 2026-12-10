@@ -10925,6 +10925,9 @@ MonoBehaviour:
   playerConfig: {fileID: 11400000, guid: 83a1a85b03231a04d99f3acc9e44e644, type: 2}
   swingConfig: {fileID: 11400000, guid: 55090ed33670444fae77292fa96ce986, type: 2}
   body: {fileID: 593306298}
+  dashPassLayers:
+    serializedVersion: 2
+    m_Bits: 64
 --- !u!4 &1352106700
 Transform:
   m_ObjectHideFlags: 0
@@ -10993,7 +10996,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DiceHammer::PlayerSwing
   swingConfig: {fileID: 11400000, guid: 55090ed33670444fae77292fa96ce986, type: 2}
+  hitLayers:
+    serializedVersion: 2
+    m_Bits: 64
   hammerAnimator: {fileID: 1881074385}
+  hammerSwingClip: {fileID: 7400000, guid: 4c9bcf1b12385fb4293fe4a83d764b2f, type: 2}
 --- !u!1001 &1353301929
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15311,9 +15318,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b70ef99035d542040845cf21959b86d7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DiceHammer::UI_Pair
-  Pair_1: {fileID: 1725139041}
-  Pair_2: {fileID: 743149591}
-  Pair_3: {fileID: 914317735}
+  pair1Text: {fileID: 1725139041}
+  pair2Text: {fileID: 743149591}
+  pair3Text: {fileID: 914317735}
   playerDice: {fileID: 1352106702}
 --- !u!114 &1905510167
 MonoBehaviour:

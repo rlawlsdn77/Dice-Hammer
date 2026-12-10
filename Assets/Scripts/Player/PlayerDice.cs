@@ -32,7 +32,6 @@ public class PlayerDice : MonoBehaviour
     {
         Faces = Dice.Roll(Faces, dir);
 
-        if (OnRolled != null)
-            OnRolled(Faces);
+        OnRolled?.Invoke(Faces);
     }
 }

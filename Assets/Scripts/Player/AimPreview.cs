@@ -8,14 +8,21 @@ public class AimPreview : MonoBehaviour
     [SerializeField] private PlayerController player;   // 발 위치 · 바라보는 방향
     [SerializeField] private float heightOffset = 0.02f; // 바닥 깜빡임 방지 높이 (십자 0.04m보다 아래)
 
+    private static readonly int AngleId = Shader.PropertyToID("_Angle");
+
     private void Start()
     {
         MeshRenderer meshRenderer = GetComponent<MeshRenderer>();
 
         // Quad 크기 = 사거리 × 2, 부채꼴 각도는 셰이더에 넘긴다
+        // 재질 사본을 만들지 않게 MaterialPropertyBlock으로 이 렌더러에만 넣는다 (진한 금색 _Color도 같은 블록에 넣으면 됨)
         float size = swingConfig.hitRange * 2f;
         transform.localScale = new Vector3(size, size, 1f);
-        meshRenderer.material.SetFloat("_Angle", swingConfig.hitAngle);
+
+        MaterialPropertyBlock block = new MaterialPropertyBlock();
+        meshRenderer.GetPropertyBlock(block);
+        block.SetFloat(AngleId, swingConfig.hitAngle);
+        meshRenderer.SetPropertyBlock(block);
     }
 
     private void LateUpdate()

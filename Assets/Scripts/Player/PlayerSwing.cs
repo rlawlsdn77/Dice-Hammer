@@ -1,18 +1,22 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 스윙 동작 · 판정 · 조합. PlayerController가 Swing(방향)으로 시작하고 Tick()으로 매 프레임 진행시킨다.
+// 스윙 동작 · 판정 · 조합. PlayerController가 Swing(칸 방향, 휘두를 방향)으로 시작하고 Tick()으로 매 프레임 진행시킨다.
 // 주사위를 굴리고 → 선딜 → 판정 → 후딜. 판정이 끝날 때 조합 판정을 한다 (헛스윙은 기록만 넘김).
 public class PlayerSwing : MonoBehaviour
 {
     [SerializeField] private SwingConfig swingConfig;
+    [SerializeField] private LayerMask hitLayers;   // 판정할 레이어 (Enemy)
 
     // 해머의 Animator (Player/Body/Hammer, AC_Hammer). Swing 상태를 재생하면 해머를 휘두른다.
-    // 클립(Anim_HammerSwing) 키 시간은 SwingConfig와 같다: 젖힘 0.1초 · 내려찍음 0.15초 · 끝 0.3초. 수치를 바꾸면 클립 키도 옮긴다
+    // 클립 전체 길이는 재생할 때 스윙 전체 시간에 맞춘다. 단계 비율(젖힘 1/3 · 내려찍음 1/2)은 클립 키 그대로라 단계 시간을 따로 바꾸면 키도 옮긴다
     [SerializeField] private Animator hammerAnimator;
+    [SerializeField] private AnimationClip hammerSwingClip;   // Anim_HammerSwing (길이를 읽는 데만 씀)
 
-    private PlayerController playerController;
     private PlayerDice playerDice;
+
+    // 판정 때 OverlapSphere 결과를 담는 버퍼 (매번 새 배열을 만들지 않게). 적 풀 최대 수보다 넉넉히
+    private readonly Collider[] overlapBuffer = new Collider[64];
 
     private float swingElapsedTime;   // 마지막 스윙 시작 뒤 지난 시간
     private Vector3 swingDirection;   // 이번 스윙의 휘두르는 방향 (월드, 길이 1)
@@ -28,7 +32,6 @@ public class PlayerSwing : MonoBehaviour
 
     private void Awake()
     {
-        playerController = GetComponent<PlayerController>();
         playerDice = GetComponent<PlayerDice>();
 
         // 처음에는 바로 휘두를 수 있게 쿨다운이 다 지난 것으로 시작
@@ -56,42 +59,49 @@ public class PlayerSwing : MonoBehaviour
         }
     }
 
-    // 스윙 시작: 그 방향 칸의 면으로 치고 주사위를 굴린다 (그 면이 새 가운데가 됨)
-    // PlayerController가 CanSwing일 때 부른다
-    public void Swing(Vector2Int dir)
+    // 스윙 시작: dir 칸의 면으로 치고 주사위를 굴린다 (그 면이 새 가운데가 됨). facing 방향으로 휘두른다
+    // PlayerController가 CanSwing일 때 부른다. 자동 조준을 넣으면 부르는 쪽이 facing을 골라서 넘긴다
+    public void Swing(Vector2Int dir, Vector3 facing)
     {
         swingElapsedTime = 0f;
-        swingDirection = playerController.Facing;   // 자동 조준을 넣으면 여기서 방향을 고른다
+        swingDirection = facing;
         isWaitingForHitEnd = true;
         hitEnemies.Clear();
 
         playerDice.Roll(dir);
         swingPip = playerDice.Faces.Center;
 
-        // 해머 휘두르기 애니메이션을 처음부터 재생 (끝나면 컨트롤러가 Idle로 돌림)
+        // 해머 휘두르기 애니메이션을 처음부터 재생 (끝나면 컨트롤러가 Idle로 돌림). 클립이 스윙 전체 시간에 끝나게 속도를 맞춘다
         if (hammerAnimator != null)
+        {
+            if (hammerSwingClip != null)
+                hammerAnimator.speed = hammerSwingClip.length / swingConfig.SwingDuration;
             hammerAnimator.Play("Swing", 0, 0f);
+        }
     }
 
-    // 적 중심이 부채꼴(swingDirection 방향, hitAngle °, 사거리 hitRange m) 안이면 hitEnemies에 더한다
-    // 바닥에 그려진 부채꼴과 같은 범위다
+    // 적 몸이 부채꼴(swingDirection 방향, hitAngle °, 사거리 hitRange m)에 걸치면 hitEnemies에 더한다
+    // 몸이 걸친 것까지 보므로 바닥에 그린 부채꼴보다 적 반경만큼 넓다 (붙은 적이 서로 밀려 옆으로 서도 맞게)
     private void FindHitEnemies()
     {
-        // 사거리 원에 걸친 콜라이더를 먼저 모은다 (몸만 걸친 적도 잡히므로 아래에서 중심으로 다시 본다)
-        Collider[] colliders = Physics.OverlapSphere(transform.position, swingConfig.hitRange);
+        // 사거리 원에 몸이 걸친 적 콜라이더를 먼저 모은다 (hitLayers만)
+        int count = Physics.OverlapSphereNonAlloc(transform.position, swingConfig.hitRange, overlapBuffer, hitLayers);
 
-        foreach (Collider collider in colliders)
+        for (int i = 0; i < count; i++)
         {
-            Enemy enemy = collider.GetComponent<Enemy>();
-            if (enemy == null || hitEnemies.Contains(enemy))
+            if (overlapBuffer[i].TryGetComponent(out Enemy enemy) == false || hitEnemies.Contains(enemy))
                 continue;
 
             // 플레이어 → 적 중심 (높이 차이는 무시)
             Vector3 toEnemy = enemy.transform.position - transform.position;
             toEnemy.y = 0f;
 
-            bool isInRange = toEnemy.magnitude <= swingConfig.hitRange;
-            bool isInAngle = Vector3.Angle(swingDirection, toEnemy) <= swingConfig.hitAngle * 0.5f;
+            // 사거리 + 적 반경 안이고, 반각 + 몸이 차지하는 각도(asin(반경 / 거리)) 안이면 몸이 걸친 것
+            float distance = toEnemy.magnitude;
+            float bodyAngle = Mathf.Asin(Mathf.Clamp01(enemy.Radius / Mathf.Max(distance, 0.01f))) * Mathf.Rad2Deg;
+
+            bool isInRange = distance <= swingConfig.hitRange + enemy.Radius;
+            bool isInAngle = Vector3.Angle(swingDirection, toEnemy) <= swingConfig.hitAngle * 0.5f + bodyAngle;
 
             if (isInRange && isInAngle)
                 hitEnemies.Add(enemy);

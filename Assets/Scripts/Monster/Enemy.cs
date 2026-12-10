@@ -10,6 +10,9 @@ public class Enemy : MonoBehaviour
     private CharacterController characterController;
     private Transform target;   // 쫓아갈 대상 (보통 플레이어). EnemyPool이 꺼낼 때 정해 준다
 
+    // 몸 반경 (m). 스윙 판정이 몸이 부채꼴에 걸쳤는지 볼 때 쓴다
+    public float Radius => characterController.radius;
+
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();

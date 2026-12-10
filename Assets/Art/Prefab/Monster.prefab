@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 9187277749834135072}
   - component: {fileID: 5306287394761203401}
   - component: {fileID: 2289789483514615557}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Monster
   m_TagString: Untagged
   m_Icon: {fileID: 0}

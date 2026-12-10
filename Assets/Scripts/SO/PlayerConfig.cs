@@ -12,10 +12,10 @@ public class PlayerConfig : ScriptableObject
     public float moveDeceleration = 80f;       // m/s², 약 0.075초에 멈춤
     public float turnSpeed = 1080f;            // 모델이 바라보는 방향으로 도는 속도 (°/s)
 
-    [Header("대시")] 
-    public float dashSpeed = 10f;              // 대시 속도
-    public float dashCoolTime = 1f;            // 대시 쿨타임
-    public float dashDuration = 0.3f;          // 대시하는 시간
+    [Header("대시")]
+    public float dashDistance = 3.5f;          // m
+    public float dashDuration = 0.2f;          // 초
+    public float dashCooldown = 0.8f;          // 초, 대시 시작부터 셈
 
     [Header("카메라 (옆으로 돌리지 않음: 화면 오른쪽 = +X, 화면 위 = +Z)")]
     public float cameraPitch = 50f;            // 내려다보는 각
