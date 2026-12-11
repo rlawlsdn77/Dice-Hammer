@@ -360,8 +360,8 @@ public class PairTracker
 
     public bool IsLocked => LockRemainTime > 0f;
 
-    // 짝을 새로 뽑을 때마다 알림. 짝 표시 UI가 받아서 다시 그린다
-    public event Action OnPairsRolled;
+    // 짝을 새로 뽑거나 램프가 켜질 때마다 알림. 램프 UI가 받아서 다시 그린다
+    public event Action OnChanged;
 
     public PairTracker(PairConfig config)
     {
@@ -426,6 +426,7 @@ public class PairTracker
             return -1;
 
         isLampOn[slot] = true;
+        OnChanged?.Invoke();
 
         // 램프 3개가 다 켜지면 잭팟: 램프를 끄고, 잠그고, 짝을 새로 뽑는다 (잠금 동안 새 짝을 읽을 수 있게)
         if (isLampOn[0] && isLampOn[1] && isLampOn[2])
@@ -467,7 +468,7 @@ public class PairTracker
         for (int slot = 0; slot < pairs.Length; slot++)
             pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], config.slotEffects[slot]);
 
-        OnPairsRolled?.Invoke();
+        OnChanged?.Invoke();
     }
 
     // 배열을 무작위로 섞는다 (뒤에서부터 하나씩 앞쪽 아무 칸과 맞바꿈)
@@ -758,7 +759,7 @@ Assets/
 │  ├─ Dice/     Dice(DiceFaces) · PairTracker(DicePair · enum 포함) · PlayerDice · CrossNetView
 │  ├─ Enemy/    Enemy(기본) · EnemyPool (+ 적 4종 · 보스)
 │  ├─ Camera/   CameraFollow (+ 화면 흔들림)
-│  ├─ UI/       UI_Pair (짝 숫자 표시) · UI_Health (체력 글자) (+ 램프 · HUD)
+│  ├─ UI/       UI_Pair (임시 램프 3칸) · UI_Health (임시 체력 바) (+ UI Toolkit HUD)
 │  └─ SO/       ScriptableObject 클래스(.cs)만 (PlayerConfig · SwingConfig · PairConfig · FaceData · EnemyConfig · 나중에 WaveData 등)
 ├─ Data/        ScriptableObject 에셋. PlayerConfig · SwingConfig · PairConfig · Face/(FaceData ×6) · Enemy/(EnemyConfig ×4)
 │               (+ PairEffectData ×3 · WaveData ×7 · BossData · EngraveData ×9 · ArenaData — 종류마다 하위 폴더)
@@ -780,7 +781,7 @@ Docs/           기획서 · 작업현황 · 그림 (저장소 루트, Assets �
 | `SwingConfig` | `hitRange` 2.2, `hitAngle` 90, `windupTime` 0.1 · `activeTime` 0.05 · `recoveryTime` 0.15 (합 0.3), `swingCooldown` 1, `inputBufferTime` 0.2(대시 중이면 대시 끝까지), `aimAssistAngle` 70, `aimAssistExtraRange` 0.8, `chargeTime` 0.6 (`Shift` + 방향키, 방향키 유지만으로는 반복·차지 없음), `chargeMoveSpeedRate` 0.5, `chargeDamageRate` 2, `cheerChargeTime` 0.2, `cheerDamageRate` 3, `cheerShockwaveRadius` 4, `cheerShockwaveDamage` 30 |
 | `FaceData` ×6 | `faceId`, `pip`, `faceType`, `displayName`, `faceColor`, `faceIcon`(색약 대응 아이콘), `damage`, `hitCount`, 효과 수치(`markDuration`·`markDamageBonus`·`comboInterval` 0.1·`chainCount`·`chainRange`·`chainDamage`·`barrierDuration`·`barrierLayers` 1·`knockbackDistance`·`blastOffset`·`blastRadius`) |
 | `PairEffectData` ×3 | `pairEffectId`, `effectType`, `displayName`, `icon`, 효과 수치(`chainBlastDamage` 30·`chainBlastRadius` 2 / `wallSlamKnockback` 6·`wallSlamDamage` 30·`wallSlamEnemyCollision` false / `shockBarrierTime` 6·`shockRadius` 3·`shockDamage` 20) |
-| `PairConfig` | `jackpotLockTime` 8, `slotEffects`(램프 칸 효과: 연쇄 폭발 · 벽꽝 · 감전 보호막, 순서 = 램프 칸. 짝 숫자는 `PairTracker`가 판 시작 · 잭팟 때 뽑음). 램프 색(금색·보라·연두)은 램프 UI 작업 때 추가 |
+| `PairConfig` | `jackpotLockTime` 8, `slotEffects`(램프 칸 효과: 연쇄 폭발 · 벽꽝 · 감전 보호막, 순서 = 램프 칸. 짝 숫자는 `PairTracker`가 판 시작 · 잭팟 때 뽑음). 램프 색(금색·보라·연두)은 쓰는 곳이 램프 UI뿐이라 램프 UI(지금 `UI_Pair`)에 둠 |
 | `CheerConfig` | `maxCheer` 100, `killCheer` 1, `eliteKillCheer` 5, `pairBreakCheer` 5, `jackpotCheer` 20, `oneShotCheer` 10 |
 | `HitFeelConfig` | 단계별(`Normal`·`Charge`·`PairBreak`·`Jackpot`·`Cheer`) `hitStopTime`·`shakeStrength`·`hitSound`, `hurtHitStopTime` 0.05, `shakeDuration` 0.15 |
 | `EnemyConfig` ×4 (적 종류마다 1개, 예: `EnemyConfig_ChipGuard`) | 지금: `maxHp` · `speed` · `attackRange`(멈춰서 공격하는 거리) · `attack` · `attackTelegraphTime`(예고 시간) · `attackInterval`(공격 간격) · `attackRadius`(맞는 원 반지름, 앞 `attackRange` 지점이 가운데) (4-3). 기능을 만들 때 추가: `enemyId`, `enemyType`, `guardAngle`·`guardDamageRate`(방패병), `dashSpeed`·`dashDistance`·`barrierStunTime` 2.5·`stunDamageBonus` 0.5·`wallStunTime` 1.5(굴리개), `pipChangeInterval` 4·`eliteOneShotRate` 0.5(경호원), 칩·점수, 엘리트 배율(체력 2.5 · 공격 1.5 · `eliteStatusRate` 0.5) |
@@ -812,7 +813,7 @@ public enum StatType { FaceDamage, MarkDuration, MarkDamageBonus, ComboHitCount,
 | `PlayerDice` | 플레이어의 `DiceFaces` 상태 보관, 굴린 뒤 `OnRolled` 이벤트. `PairConfig`를 받아 `PairTracker`도 만들어 보관 (조합 기록과 주사위를 한 곳에) |
 | `Dice`(`DiceFaces`) · `PairTracker` · `CheerGauge` | 굴림 규칙 / 조합 판정·램프·잭팟 / 게이지 (모두 MonoBehaviour가 아닌 순수 C#) |
 | `FaceEffectRunner` · `PairEffectRunner` | 면 효과 6종 / 조합 효과 3종 실행 |
-| `CrossNetView` · `PairLampView` · `AimPreview` | 발밑 십자(월드 공간 오브젝트, `OnRolled` 구독. 숫자 + 면 아이콘, 금색 칸, 적이 올라서면 옅게) / 위쪽 램프 UI(짝·효과 이름, 잠금 회전) / 바닥 공격 범위 부채꼴 |
+| `CrossNetView` · `PairLampView` · `AimPreview` | 발밑 십자(월드 공간 오브젝트, `OnRolled` 구독. 숫자 + 면 아이콘, 금색 칸, 적이 올라서면 옅게) / 위쪽 램프 UI(짝·효과 이름, 잠금 회전. 프로토타입은 임시 UGUI `UI_Pair`) / 바닥 공격 범위 부채꼴 |
 | `FaceInfoPanel` · `OffscreenIndicator` | 면 정보 패널 (간단히·자세히·끄기) / 화면 밖 적 표시 |
 | `CameraFollow` | 정사영 카메라(50°, 방위 0°). 데드존(가로 8m × 세로 4.5m) 밖으로 나갈 때만 따라감, 에디터에서 데드존을 초록 상자로 표시 |
 | `HitFeel` | `HitStop(time)` · `Shake(strength)` 두 함수 (타격감 5단계) |

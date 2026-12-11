@@ -45,8 +45,8 @@ public class PairTracker
 
     public bool IsLocked => LockRemainTime > 0f;
 
-    // 짝을 새로 뽑을 때마다 알림. 짝 표시 UI가 받아서 다시 그린다
-    public event Action OnPairsRolled;
+    // 짝을 새로 뽑거나 램프가 켜질 때마다 알림. 램프 UI가 받아서 다시 그린다
+    public event Action OnChanged;
 
     public PairTracker(PairConfig config)
     {
@@ -111,6 +111,7 @@ public class PairTracker
             return -1;
 
         isLampOn[slot] = true;
+        OnChanged?.Invoke();
 
         // 램프 3개가 다 켜지면 잭팟: 램프를 끄고, 잠그고, 짝을 새로 뽑는다 (잠금 동안 새 짝을 읽을 수 있게)
         if (isLampOn[0] && isLampOn[1] && isLampOn[2])
@@ -152,7 +153,7 @@ public class PairTracker
         for (int slot = 0; slot < pairs.Length; slot++)
             pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], config.slotEffects[slot]);
 
-        OnPairsRolled?.Invoke();
+        OnChanged?.Invoke();
     }
 
     // 배열을 무작위로 섞는다 (뒤에서부터 하나씩 앞쪽 아무 칸과 맞바꿈)
