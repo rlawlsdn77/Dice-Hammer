@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
 // 플레이어 입력을 받아 대시(UpdateDash) · 이동(UpdateMove) · 스윙(UpdateSwing)을 처리한다.
-// 휘두르는 동작 · 판정 · 조합은 PlayerSwing이 하고, 여기서는 언제 휘두를지만 정한다.
+// 휘두르는 동작 · 판정 · 피해 · 조합은 PlayerSwing이 하고, 여기서는 언제 휘두를지만 정한다.
 public class PlayerController : MonoBehaviour
 {
     // 이보다 작게 기운 입력(스틱)은 입력 없음으로 본다
@@ -37,6 +37,9 @@ public class PlayerController : MonoBehaviour
     // 대시 시작 뒤 dashDuration이 안 지났으면 대시 중
     public bool IsDashing => dashElapsedTime < playerConfig.dashDuration;
 
+    // 대시 시작 뒤 dashInvincibleTime이 안 지났으면 무적 (PlayerHealth가 봄)
+    public bool IsDashInvincible => dashElapsedTime < playerConfig.dashInvincibleTime;
+
     // 바라보는 방향 = 마지막 이동 방향 (휘두르는 방향, 공격 범위 부채꼴 방향). 월드 기준, 길이 1
     public Vector3 Facing { get; private set; }
 
@@ -69,10 +72,10 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        // 대시 → 이동 → 스윙 순서. 이동을 먼저 해야 이번 프레임에 바꾼 방향으로 휘두른다
+        // 대시 → 이동 → 몸 돌리기 → 스윙 순서. 이동을 먼저 해야 이번 프레임에 바꾼 방향으로 휘두른다
+        // 할지 말지(예: 대시 중에는 이동 안 함)는 각 함수 안에서 정한다
         UpdateDash();
-        if (IsDashing == false)
-            UpdateMove();   // 대시 중에는 WASD 이동 안 함
+        UpdateMove();
         RotateBody();
         UpdateSwing();
     }
@@ -139,9 +142,13 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    // WASD 화면 기준 이동과 바라보는 방향(8방향)
+    // WASD 화면 기준 이동과 바라보는 방향(8방향). 대시 중에는 하지 않는다
     private void UpdateMove()
     {
+        // 대시 중에는 대시가 움직이므로 WASD 이동 안 함 (속도도 대시 전 그대로 둔다)
+        if (IsDashing)
+            return;
+
         // 1. 입력 읽기. 화면 기준 (x = 오른쪽, y = 위). 아주 조금 기운 스틱은 입력 없음으로 본다
         Vector2 input = moveAction.ReadValue<Vector2>();
         bool hasInput = input.magnitude > InputDeadZone;
@@ -199,7 +206,7 @@ public class PlayerController : MonoBehaviour
             bufferedRollDir = Vector2Int.zero;   // 버퍼 비우기
         }
 
-        // 4. 스윙 진행 (판정 · 조합)
+        // 4. 스윙 진행 (판정 · 피해 · 조합)
         playerSwing.Tick();
     }
 

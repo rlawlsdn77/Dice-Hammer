@@ -1,10 +1,14 @@
 using UnityEngine;
 
-// 플레이어 이동 · 카메라 · 십자 수치.
+// 플레이어 체력 · 이동 · 대시 · 카메라 · 십자 수치.
 // 지금 코드가 쓰는 값만 둔다.
 [CreateAssetMenu(fileName = "PlayerConfig", menuName = "Scriptable Objects/PlayerConfig")]
 public class PlayerConfig : ScriptableObject
 {
+    [Header("체력")]
+    public float maxHealth = 100f;
+    public float hurtInvincibleTime = 0.6f;    // 초, 맞은 뒤 무적
+
     [Header("이동")]
     public float moveSpeed = 6f;               // m/s
     public float swingMoveSpeedRate = 0.3f;    // 스윙 중 이동 배율
@@ -15,9 +19,10 @@ public class PlayerConfig : ScriptableObject
     [Header("대시")]
     public float dashDistance = 3.5f;          // m
     public float dashDuration = 0.2f;          // 초
+    public float dashInvincibleTime = 0.15f;   // 초, 대시 시작부터 무적
     public float dashCooldown = 0.8f;          // 초, 대시 시작부터 셈
 
-    [Header("카메라 (옆으로 돌리지 않음: 화면 오른쪽 = +X, 화면 위 = +Z)")]
+    [Header("카메라")]
     public float cameraPitch = 50f;            // 내려다보는 각
     public float viewHeight = 15f;             // 화면 세로 (m)
 

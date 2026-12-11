@@ -1,0 +1,147 @@
+using UnityEngine;
+
+// 적 기본 클래스. 대상을 쫓아가다가 공격 거리 안이면 멈춰서 공격한다 (예고 → 내려치기 → 간격).
+// 적 종류는 이 클래스를 상속한다. CharacterController.Move로 움직여서 적끼리 겹치지 않는다.
+public class Enemy : MonoBehaviour
+{
+    [Header("몬스터 SO (적 종류마다 다름)")]
+    [SerializeField] private EnemyConfig enemyConfig;
+
+    // 공격 예고 바닥 원 (자식 Telegraph, FloorFan 셰이더 360°). 예고하는 동안만 켠다. 원 안이 맞는 범위
+    [SerializeField] private GameObject telegraph;
+
+    // 예고 원 안에서 작은 원부터 커지는 진한 빨간 원 (Telegraph의 자식). 예고 원만큼 다 차면 내려친다
+    [SerializeField] private Transform telegraphFill;
+
+    [Header("머리 위 체력바")]
+    [SerializeField] private Transform healthBar;       // 체력바 캔버스 (자식 HealthBar). 늘 화면을 똑바로 보게 돌린다
+    [SerializeField] private Transform healthBarFill;   // 남은 체력만큼 가로로 줄어드는 빨간 막대 (왼쪽 끝 기준)
+
+    private CharacterController characterController;
+    private EnemyPool pool;               // 죽으면 돌아갈 풀. EnemyPool이 꺼낼 때 정해 준다
+    private Transform target;             // 쫓아갈 대상 (보통 플레이어). EnemyPool이 꺼낼 때 정해 준다
+    private PlayerHealth targetHealth;    // 내려칠 때 피해를 줄 대상
+    private float targetRadius;           // 대상 몸 반경 (m). 몸이 예고 원에 걸치면 맞는다
+
+    private float hp;
+    private bool isTelegraphing;          // 공격 예고 중인지
+    private float telegraphElapsedTime;   // 예고 시작 뒤 지난 시간
+    private float attackElapsedTime;      // 마지막으로 내려친 뒤 지난 시간
+
+    // 몸 반경 (m). 스윙 판정이 몸이 부채꼴에 걸쳤는지 볼 때 쓴다
+    public float Radius => characterController.radius;
+
+    private void Awake()
+    {
+        characterController = GetComponent<CharacterController>();
+
+        // 예고 원을 앞 attackRange 지점에 반지름 attackRadius로 놓는다. 높이는 발 + 0.05m (십자 0.04m보다 위)
+        float footY = characterController.center.y - characterController.height * 0.5f;
+        float size = enemyConfig.attackRadius * 2f;
+        telegraph.transform.localPosition = new Vector3(0f, footY + 0.05f, enemyConfig.attackRange);
+        telegraph.transform.localScale = new Vector3(size, size, 1f);
+    }
+
+    // 풀에서 꺼낼 때 위치 · 대상 · 체력을 정한다.
+    // 켜기 전에 불러야 CharacterController가 위치를 되돌리지 않는다.
+    public void Spawn(Vector3 position, Transform newTarget, EnemyPool ownerPool)
+    {
+        transform.position = position;
+        target = newTarget;
+        targetHealth = newTarget.GetComponent<PlayerHealth>();
+        targetRadius = newTarget.GetComponent<CharacterController>().radius;
+        pool = ownerPool;
+
+        hp = enemyConfig.maxHp;
+        healthBarFill.localScale = Vector3.one;   // 체력바 가득
+        isTelegraphing = false;
+        telegraph.SetActive(false);
+
+        // 처음 붙었을 때는 바로 예고할 수 있게 간격이 다 지난 것으로 시작
+        attackElapsedTime = enemyConfig.attackInterval;
+    }
+
+    // 해머 등에 맞았을 때. 체력이 0이 되면 풀로 돌아간다
+    public void TakeDamage(float damage)
+    {
+        if (hp <= 0f)
+            return;   // 이미 죽음
+
+        hp = hp - damage;
+        if (hp <= 0f)
+        {
+            pool.Return(this);
+            return;
+        }
+
+        // 남은 체력 비율만큼 막대를 줄인다 (1 = 가득, 0.5 = 절반)
+        healthBarFill.localScale = new Vector3(hp / enemyConfig.maxHp, 1f, 1f);
+    }
+
+    private void Update()
+    {
+        if (target == null)
+            return;
+
+        // 1. 예고 중이면 멈춰서 기다렸다가, 예고가 끝나면 내려친다
+        if (isTelegraphing)
+        {
+            telegraphElapsedTime += Time.deltaTime;
+
+            // 안쪽 빨간 원을 키운다 (0 = 방금 예고 시작, 1 = 예고 원만큼 다 참 = 내려칠 때)
+            float fillSize = telegraphElapsedTime / enemyConfig.attackTelegraphTime;
+            telegraphFill.localScale = new Vector3(fillSize, fillSize, 1f);
+
+            if (telegraphElapsedTime >= enemyConfig.attackTelegraphTime)
+            {
+                isTelegraphing = false;
+                telegraph.SetActive(false);
+                attackElapsedTime = 0f;
+                Strike();
+            }
+            return;
+        }
+
+        attackElapsedTime += Time.deltaTime;
+
+        // 대상 쪽 방향 (높이 차이는 무시)
+        Vector3 toTarget = target.position - transform.position;
+        toTarget.y = 0f;
+
+        // 2. 공격 거리 안이면 멈춤 (적마다 다름: 경비원 1.2m, 방패병 · 경호원 1.5m).
+        //    간격이 지났으면 대상 쪽으로 돌아서 예고를 시작한다 (예고 중에는 방향을 바꾸지 않음)
+        if (toTarget.magnitude <= enemyConfig.attackRange)
+        {
+            if (attackElapsedTime >= enemyConfig.attackInterval)
+            {
+                transform.rotation = Quaternion.LookRotation(toTarget);
+                isTelegraphing = true;
+                telegraphElapsedTime = 0f;
+                telegraphFill.localScale = new Vector3(0f, 0f, 1f);   // 안쪽 원은 크기 0부터
+                telegraph.SetActive(true);
+            }
+            return;
+        }
+
+        // 3. 대상 쪽으로 이동. 길이 1짜리 방향 × 속도 × 시간 = 이번 프레임에 움직일 거리
+        Vector3 moveDir = toTarget.normalized;
+        characterController.Move(moveDir * enemyConfig.speed * Time.deltaTime);
+        transform.rotation = Quaternion.LookRotation(moveDir);
+    }
+
+    // 적이 돌아도 체력바는 늘 화면을 똑바로 보게, 몸을 돌린 뒤(Update 뒤)에 카메라와 같은 방향으로 맞춘다
+    private void LateUpdate()
+    {
+        healthBar.rotation = Camera.main.transform.rotation;
+    }
+
+    // 내려치기: 대상 몸이 예고 원에 걸쳐 있으면 피해를 준다 (예고 동안 피했으면 안 맞음)
+    private void Strike()
+    {
+        Vector3 toTarget = target.position - telegraph.transform.position;
+        toTarget.y = 0f;
+
+        if (toTarget.magnitude <= enemyConfig.attackRadius + targetRadius)
+            targetHealth.TakeDamage(enemyConfig.attack);
+    }
+}

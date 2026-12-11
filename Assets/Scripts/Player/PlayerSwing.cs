@@ -2,11 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 스윙 동작 · 판정 · 조합. PlayerController가 Swing(칸 방향, 휘두를 방향)으로 시작하고 Tick()으로 매 프레임 진행시킨다.
-// 주사위를 굴리고 → 선딜 → 판정 → 후딜. 판정이 끝날 때 조합 판정을 한다 (헛스윙은 기록만 넘김).
+// 주사위를 굴리고 → 선딜 → 판정 → 후딜. 판정이 끝날 때 맞은 적에게 면 피해를 주고 조합 판정을 한다 (헛스윙은 기록만 넘김).
 public class PlayerSwing : MonoBehaviour
 {
     [SerializeField] private SwingConfig swingConfig;
     [SerializeField] private LayerMask hitLayers;   // 판정할 레이어 (Enemy)
+
+    // 면 6개의 수치 (FaceData_1_Mark ~ FaceData_6_Blast). 순서는 상관없고 pip으로 찾는다
+    [SerializeField] private FaceData[] faceDatas;
 
     // 해머의 Animator (Player/Body/Hammer, AC_Hammer). Swing 상태를 재생하면 해머를 휘두른다.
     // 클립 전체 길이는 재생할 때 스윙 전체 시간에 맞춘다. 단계 비율(젖힘 1/3 · 내려찍음 1/2)은 클립 키 그대로라 단계 시간을 따로 바꾸면 키도 옮긴다
@@ -21,7 +24,7 @@ public class PlayerSwing : MonoBehaviour
     private float swingElapsedTime;   // 마지막 스윙 시작 뒤 지난 시간
     private Vector3 swingDirection;   // 이번 스윙의 휘두르는 방향 (월드, 길이 1)
     private int swingPip;             // 이번 스윙으로 친 면
-    private bool isWaitingForHitEnd;  // 판정이 끝나면 조합 판정을 해야 하는지
+    private bool isWaitingForHitEnd;  // 판정이 끝나면 피해 · 조합 판정을 해야 하는지
     private List<Enemy> hitEnemies = new List<Enemy>();   // 이번 스윙에 맞은 적 (한 적은 한 번만)
 
     // 스윙 시작 뒤 스윙 전체 시간이 안 지났으면 스윙 중 (PlayerController가 이동을 느리게 · 방향을 고정)
@@ -38,7 +41,7 @@ public class PlayerSwing : MonoBehaviour
         swingElapsedTime = swingConfig.swingCooldown;
     }
 
-    // 스윙 진행 (판정 · 조합). PlayerController.UpdateSwing이 매 프레임 부른다
+    // 스윙 진행 (판정 · 피해 · 조합). PlayerController.UpdateSwing이 매 프레임 부른다
     public void Tick()
     {
         swingElapsedTime += Time.deltaTime;
@@ -51,7 +54,7 @@ public class PlayerSwing : MonoBehaviour
         if (isWaitingForHitEnd && swingElapsedTime >= windupEnd)
             FindHitEnemies();
 
-        // 2. 판정이 끝나는 순간 조합 판정 (적중했을 때만 조합이 터짐, 헛스윙은 기록만 넘김)
+        // 2. 판정이 끝나는 순간 피해 · 조합 판정
         if (isWaitingForHitEnd && swingElapsedTime >= activeEnd)
         {
             isWaitingForHitEnd = false;
@@ -108,17 +111,30 @@ public class PlayerSwing : MonoBehaviour
         }
     }
 
-    // 판정이 끝났을 때 조합 판정을 한다.
-    // 피해 · 조합 효과 · 램프 UI가 생기기 전까지는 결과를 로그로 보여 준다.
+    // 판정이 끝났을 때 맞은 적에게 피해를 주고 조합 판정을 한다.
+    // 면 효과 · 조합 효과 · 램프 UI가 생기기 전까지는 결과를 로그로 보여 준다.
     private void EndHit()
     {
         bool isHit = hitEnemies.Count > 0;
 
+        // 1. 이번에 친 면의 수치를 찾는다
+        FaceData face = null;
+        foreach (FaceData data in faceDatas)
+        {
+            if (data.pip == swingPip)
+                face = data;
+        }
+
+        // 2. 맞은 적마다 면 피해 (죽은 적은 풀로 돌아감). 면 효과는 아직 없음
+        foreach (Enemy enemy in hitEnemies)
+            enemy.TakeDamage(face.damage);
+
+        // 3. 조합 판정 (적중했을 때만 조합이 터짐, 헛스윙은 기록만 넘김)
         bool isJackpot;
         int slot = playerDice.PairTracker.TryBreak(swingPip, isHit, out isJackpot);
 
         if (isHit)
-            Debug.Log("스윙 " + swingPip + ": 적 " + hitEnemies.Count + "마리 맞음");
+            Debug.Log("스윙 " + swingPip + ": 적 " + hitEnemies.Count + "마리 맞음 (피해 " + face.damage + ")");
         else
             Debug.Log("스윙 " + swingPip + ": 헛스윙");
 

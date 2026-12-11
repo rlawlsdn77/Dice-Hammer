@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 공격 범위 부채꼴을 플레이어 발밑에 두고 바라보는 방향으로 돌린다.
-// 바닥에 눕힌 Quad(AimFan 셰이더, 그림자는 MeshRenderer에서 끔)다. 부모 스케일이 1이어야 크기가 맞는다.
+// 바닥에 눕힌 Quad(FloorFan 셰이더, 그림자는 MeshRenderer에서 끔)다. 부모 스케일이 1이어야 크기가 맞는다.
 public class AimPreview : MonoBehaviour
 {
     [SerializeField] private SwingConfig swingConfig;   // 사거리 · 각도
