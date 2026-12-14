@@ -93,9 +93,54 @@ public class PlayerSwing : MonoBehaviour
         }
     }
 
-    // 적 몸이 부채꼴(swingDirection 방향, hitAngle °, 사거리 hitRange m)에 걸치면 hitEnemies에 더한다
-    // 몸이 걸친 것까지 보므로 바닥에 그린 부채꼴보다 적 반경만큼 넓다 (붙은 적이 서로 밀려 옆으로 서도 맞게)
-    // 6 폭발만 부채꼴 대신 정면 blastOffset m 지점을 가운데로 한 반지름 blastRadius m 원에 몸이 걸치면 맞는다
+    // 자동 조준: 바라보는 방향 ± aimAngle° 안이고 사거리 + 적 반경 + aimExtraRange m 안인 적 중에서
+    // 점수(거리 + aimAngleWeight × 각도(라디안), 사거리 밖이면 + aimOutOfRangePenalty)가 가장 낮은 적 쪽 방향.
+    // 그런 적이 없으면 바라보는 방향 그대로. PlayerController(휘두를 방향)와 AimPreview(부채꼴 방향)가 같이 쓴다
+    public Vector3 GetAimDirection(Vector3 facing)
+    {
+        float searchRadius = swingConfig.hitRange + swingConfig.aimExtraRange;
+        int count = Physics.OverlapSphereNonAlloc(transform.position, searchRadius, overlapBuffer, hitLayers);
+
+        Vector3 bestDirection = facing;
+        float bestScore = float.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            if (overlapBuffer[i].TryGetComponent(out Enemy enemy) == false || enemy.IsDead)
+                continue;
+
+            Vector3 toEnemy = GetFlatOffset(transform.position, enemy);
+            float distance = toEnemy.magnitude;
+            float angle = Vector3.Angle(facing, toEnemy);
+            if (distance < 0.01f || angle > swingConfig.aimAngle || distance > searchRadius + enemy.Radius)
+                continue;
+
+            float score = distance + swingConfig.aimAngleWeight * angle * Mathf.Deg2Rad;
+            if (distance > swingConfig.hitRange + enemy.Radius)
+                score = score + swingConfig.aimOutOfRangePenalty;
+
+            if (score < bestScore)
+            {
+                bestScore = score;
+                bestDirection = toEnemy.normalized;
+            }
+        }
+        return bestDirection;
+    }
+
+    // direction 방향으로 지금 휘두르면 부채꼴에 걸치는 적이 있는지 (AimPreview가 부채꼴 색을 바꿀 때 씀)
+    public bool HasEnemyInFan(Vector3 direction)
+    {
+        int count = Physics.OverlapSphereNonAlloc(transform.position, swingConfig.hitRange, overlapBuffer, hitLayers);
+        for (int i = 0; i < count; i++)
+        {
+            if (overlapBuffer[i].TryGetComponent(out Enemy enemy) && enemy.IsDead == false && IsInFan(enemy, direction))
+                return true;
+        }
+        return false;
+    }
+
+    // 적 몸이 판정 범위에 걸치면 hitEnemies에 더한다
+    // 부채꼴(swingDirection 방향)은 IsInFan, 6 폭발만 부채꼴 대신 정면 blastOffset m 지점을 가운데로 한 반지름 blastRadius m 원
     private void FindHitEnemies()
     {
         bool isBlast = swingFace.faceType == FaceType.Blast;
@@ -117,25 +162,37 @@ public class PlayerSwing : MonoBehaviour
             if (overlapBuffer[i].TryGetComponent(out Enemy enemy) == false || enemy.IsDead || hitEnemies.Contains(enemy))
                 continue;
 
-            // 판정 가운데 → 적 중심 (높이 차이는 무시)
-            Vector3 toEnemy = enemy.transform.position - center;
-            toEnemy.y = 0f;
-            float distance = toEnemy.magnitude;
+            bool isHit;
+            if (isBlast)
+                isHit = GetFlatOffset(center, enemy).magnitude <= radius + enemy.Radius;   // 원에 몸이 걸침
+            else
+                isHit = IsInFan(enemy, swingDirection);
 
-            // 반지름 + 적 반경 안이면 원에 몸이 걸친 것
-            bool isInRange = distance <= radius + enemy.Radius;
-
-            // 부채꼴은 각도도 본다: 반각 + 몸이 차지하는 각도(asin(반경 / 거리)) 안이면 몸이 걸친 것
-            bool isInAngle = true;
-            if (isBlast == false)
-            {
-                float bodyAngle = Mathf.Asin(Mathf.Clamp01(enemy.Radius / Mathf.Max(distance, 0.01f))) * Mathf.Rad2Deg;
-                isInAngle = Vector3.Angle(swingDirection, toEnemy) <= swingConfig.hitAngle * 0.5f + bodyAngle;
-            }
-
-            if (isInRange && isInAngle)
+            if (isHit)
                 hitEnemies.Add(enemy);
         }
+    }
+
+    // 적 몸이 부채꼴(플레이어 자리, direction 방향, hitAngle °, 사거리 hitRange m)에 걸쳤는지.
+    // 몸이 걸친 것까지 보므로 바닥에 그린 부채꼴보다 적 반경만큼 넓다 (붙은 적이 서로 밀려 옆으로 서도 맞게)
+    private bool IsInFan(Enemy enemy, Vector3 direction)
+    {
+        Vector3 toEnemy = GetFlatOffset(transform.position, enemy);
+        float distance = toEnemy.magnitude;
+        if (distance > swingConfig.hitRange + enemy.Radius)
+            return false;
+
+        // 반각 + 몸이 차지하는 각도(asin(반경 / 거리)) 안이면 몸이 걸친 것
+        float bodyAngle = Mathf.Asin(Mathf.Clamp01(enemy.Radius / Mathf.Max(distance, 0.01f))) * Mathf.Rad2Deg;
+        return Vector3.Angle(direction, toEnemy) <= swingConfig.hitAngle * 0.5f + bodyAngle;
+    }
+
+    // from에서 적 중심까지 바닥 방향 거리 (높이 차이는 무시)
+    private Vector3 GetFlatOffset(Vector3 from, Enemy enemy)
+    {
+        Vector3 offset = enemy.transform.position - from;
+        offset.y = 0f;
+        return offset;
     }
 
     // 판정이 끝났을 때 맞은 적에게 피해 · 면 효과를 주고 조합 판정을 한다.

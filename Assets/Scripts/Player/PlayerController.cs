@@ -40,6 +40,9 @@ public class PlayerController : MonoBehaviour
     // 대시 시작 뒤 dashInvincibleTime이 안 지났으면 무적 (PlayerHealth가 봄)
     public bool IsDashInvincible => dashElapsedTime < playerConfig.dashInvincibleTime;
 
+    // 대시 쿨다운이 얼마나 찼는지 (0 = 방금 대시, 1 = 다시 대시할 수 있음). 왼쪽 아래 대시 바가 봄
+    public float DashReadyRatio => Mathf.Clamp01(dashElapsedTime / playerConfig.dashCooldown);
+
     // 바라보는 방향 = 마지막 이동 방향 (휘두르는 방향, 공격 범위 부채꼴 방향). 월드 기준, 길이 1
     public Vector3 Facing { get; private set; }
 
@@ -202,7 +205,11 @@ public class PlayerController : MonoBehaviour
         if (hasBufferedRoll && playerSwing.CanSwing && IsDashing == false)
         {
             if (Time.time - bufferedRollTime <= swingConfig.inputBufferTime)
-                playerSwing.Swing(bufferedRollDir, Facing);   // 자동 조준을 넣으면 여기서 방향을 고른다
+            {
+                // 자동 조준: 앞쪽 가까운 적 쪽으로 휘두르고, 그쪽을 바라본다 (스윙 중에는 이동해도 안 바뀜)
+                Facing = playerSwing.GetAimDirection(Facing);
+                playerSwing.Swing(bufferedRollDir, Facing);
+            }
             bufferedRollDir = Vector2Int.zero;   // 버퍼 비우기
         }
 

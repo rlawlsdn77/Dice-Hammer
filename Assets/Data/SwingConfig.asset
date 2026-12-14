@@ -19,3 +19,7 @@ MonoBehaviour:
   recoveryTime: 0.15
   swingCooldown: 1
   inputBufferTime: 0.2
+  aimAngle: 70
+  aimExtraRange: 0.8
+  aimAngleWeight: 1.5
+  aimOutOfRangePenalty: 10

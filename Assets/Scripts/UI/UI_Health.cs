@@ -1,7 +1,9 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
-// 플레이어 체력 바 (왼쪽 아래). 빨간 바 길이 = 남은 체력 비율, 바 아래 글자 = 남은 체력 / 최대 체력 (+ 보호막)
+// 왼쪽 아래 체력 패널: 체력 바(빨간 바 길이 = 남은 체력 비율, 글자 = 남은 체력 / 최대 체력 (+ 보호막))
+// 와 그 아래 대시 바(대시 쿨다운이 찬 만큼, 다 차면 밝은 색).
 public class UI_Health : MonoBehaviour
 {
     // 빨간 바. 왼쪽 끝은 고정하고 오른쪽 끝(anchorMax.x)을 남은 체력 비율만큼 당긴다
@@ -10,8 +12,17 @@ public class UI_Health : MonoBehaviour
     [SerializeField] private PlayerHealth playerHealth;
     [SerializeField] private PlayerConfig playerConfig;   // 최대 체력
 
+    [Header("대시 바 (체력 바 아래)")]
+    [SerializeField] private RectTransform dashFill;      // 오른쪽 끝을 대시 쿨다운이 찬 비율만큼 당긴다
+    [SerializeField] private PlayerController playerController;
+    [SerializeField] private Color dashReadyColor = new Color(0.35f, 0.85f, 1f);      // 대시할 수 있음
+    [SerializeField] private Color dashChargingColor = new Color(0.4f, 0.45f, 0.55f); // 쿨다운 중
+
+    private Image dashFillImage;
+
     private void Start()
     {
+        dashFillImage = dashFill.GetComponent<Image>();
         ShowHealth();
         // 체력이 바뀌면 다시 그린다
         playerHealth.OnHealthChanged += ShowHealth;
@@ -20,6 +31,18 @@ public class UI_Health : MonoBehaviour
     private void OnDestroy()
     {
         playerHealth.OnHealthChanged -= ShowHealth;
+    }
+
+    // 대시 바는 매 프레임 바뀌므로 Update에서 그린다
+    private void Update()
+    {
+        float ratio = playerController.DashReadyRatio;
+        dashFill.anchorMax = new Vector2(ratio, 1f);
+
+        if (ratio >= 1f)
+            dashFillImage.color = dashReadyColor;
+        else
+            dashFillImage.color = dashChargingColor;
     }
 
     private void ShowHealth()
