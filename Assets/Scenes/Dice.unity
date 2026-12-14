@@ -24109,6 +24109,7 @@ MonoBehaviour:
   playerHealth: {fileID: 1352106704}
   playerController: {fileID: 1352106696}
   playerConfig: {fileID: 11400000, guid: 83a1a85b03231a04d99f3acc9e44e644, type: 2}
+  hitFeel: {fileID: 1255666576}
   runData: {fileID: 11400000, guid: 41e7126be50356645b8ff65096e3cb1f, type: 2}
   resultPanel: {fileID: 1036701744}
   resultText: {fileID: 3149748}

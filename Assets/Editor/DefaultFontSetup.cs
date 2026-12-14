@@ -8,6 +8,7 @@ using UnityEngine.TextCore.LowLevel;
 // NotoSansKR을 TextMesh Pro 기본 폰트로 지정한다.
 // 폰트 에셋이 아직 없으면 에디터가 켜질 때 한 번 자동으로 실행되고, 그 뒤에는 메뉴(Tools → Font)로만 다시 실행한다.
 // 폰트 에셋은 Static(쓰는 글자만 미리 넣어 둠)이라, 코드 · 씬 · 데이터(SO)에 새 글자를 쓰면 메뉴 Tools → Font → Fill Atlas로 다시 채운다.
+// 빌드할 때는 FontAtlasBuildStep이 빠진 글자가 있는지 보고 저절로 다시 채운다.
 [InitializeOnLoad]
 public static class DefaultFontSetup
 {
@@ -83,6 +84,31 @@ public static class DefaultFontSetup
         Debug.Log("[DefaultFontSetup] 아틀라스에 글자 " + characters.Length + "개를 넣었습니다 (Static).");
         if (missingCharacters.Length > 0)
             Debug.LogWarning("[DefaultFontSetup] 폰트에 없는 글자: " + missingCharacters);
+    }
+
+    // 빌드 직전에 부른다 (FontAtlasBuildStep): 쓰는 글자 중 아틀라스에 없고 폰트에는 있는 글자가 있으면 아틀라스를 다시 채운다.
+    // 새로 넣은 글자를 돌려준다 (없으면 "" = 폰트 파일을 건드리지 않음)
+    public static string FillAtlasIfNeeded()
+    {
+        TMP_FontAsset fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
+        Font font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
+        FontEngine.LoadFontFace(font);
+
+        string newCharacters = "";
+        foreach (char c in CollectUsedCharacters())
+        {
+            if (fontAsset.characterLookupTable.ContainsKey(c))
+                continue;
+
+            // 폰트에 아예 없는 글자는 다시 채워도 안 들어가므로 뺀다 (매 빌드마다 다시 채우지 않게)
+            uint glyphIndex;
+            if (FontEngine.TryGetGlyphIndex(c, out glyphIndex) && glyphIndex != 0)
+                newCharacters += c;
+        }
+
+        if (newCharacters.Length > 0)
+            FillStaticAtlas();
+        return newCharacters;
     }
 
     private static string CollectUsedCharacters()

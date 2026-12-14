@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 // 마지막 웨이브를 클리어하면 클리어, 플레이어가 쓰러지면 실패. 어느 쪽이든 램프 아래에 결과를 띄우고, Enter를 누르면 씬을 처음부터 다시 연다.
 // 각인소 · 보스는 아직 없어서 웨이브 사이에는 같은 자리에 "웨이브 N 클리어!"를 잠깐 띄우고 바로 다음 웨이브를 시작한다.
 // Esc = 일시정지 (시간 · 조작 멈춤), 일시정지 중 Q = 게임 끄기. 웨이브 구성은 RunData, 글자는 TextData.
+// 시간 멈춤(Time.timeScale)은 여기서만 바꾼다: 일시정지 중이거나 히트스톱(HitFeel) 중이면 0.
 public class RunManager : MonoBehaviour
 {
     [SerializeField] private TextData textData;
@@ -16,6 +17,7 @@ public class RunManager : MonoBehaviour
     [SerializeField] private PlayerHealth playerHealth;
     [SerializeField] private PlayerController playerController; // 일시정지 동안 조작을 끈다
     [SerializeField] private PlayerConfig playerConfig;   // 웨이브 클리어 회복량
+    [SerializeField] private HitFeel hitFeel;             // 히트스톱 중인지
 
     [Header("판 구성 (RunData_Normal = 웨이브 6개, RunData_Short = 테스트용 짧은 판)")]
     [SerializeField] private RunData runData;
@@ -39,7 +41,7 @@ public class RunManager : MonoBehaviour
     public int WaveNumber => waveIndex + 1;
     public int WaveCount => runData.waves.Length;
 
-    // Esc 일시정지 중인지. 히트스톱(HitFeel)이 보고 일시정지 중에는 시간을 건드리지 않는다
+    // Esc 일시정지 중인지. 히트스톱(HitFeel) · 조작 안내가 보고 일시정지 중에는 멈추지 않거나 넘기지 않는다
     public bool IsPaused => isPaused;
 
     private void Start()
@@ -47,6 +49,12 @@ public class RunManager : MonoBehaviour
         resultPanel.SetActive(false);
         pausePanel.SetActive(false);
         Time.timeScale = 1f;   // 일시정지 중에 끝냈어도 새 판은 멈추지 않게
+    }
+
+    // 이번 프레임에 정해진 일시정지 · 히트스톱으로 시간을 멈추거나 흐르게 한다 (다른 스크립트의 Update가 다 끝난 뒤)
+    private void LateUpdate()
+    {
+        ApplyTimeScale();
     }
 
     private void Update()
@@ -138,11 +146,6 @@ public class RunManager : MonoBehaviour
             isPaused = isPaused == false;
             pausePanel.SetActive(isPaused);
 
-            if (isPaused)
-                Time.timeScale = 0f;
-            else
-                Time.timeScale = 1f;
-
             // 쓰러진 뒤에는 일시정지를 풀어도 조작을 켜지 않는다
             playerController.enabled = isPaused == false && playerHealth.IsDead == false;
         }
@@ -155,5 +158,16 @@ public class RunManager : MonoBehaviour
             Application.Quit();
 #endif
         }
+    }
+
+    // 일시정지 중이거나 히트스톱 중이면 시간을 멈춘다
+    private void ApplyTimeScale()
+    {
+        float timeScale = 1f;
+        if (isPaused || hitFeel.IsStopping)
+            timeScale = 0f;
+
+        if (Time.timeScale != timeScale)
+            Time.timeScale = timeScale;
     }
 }

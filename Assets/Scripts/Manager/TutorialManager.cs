@@ -61,8 +61,8 @@ public class TutorialManager : MonoBehaviour
         if (step == TutorialStep.Off)
             return;
 
-        // 일시정지 중(RunManager가 시간을 멈춤)에는 Enter를 눌러도 안내를 넘기지 않는다
-        if (Time.timeScale == 0f)
+        // 일시정지 중에는 Enter를 눌러도 안내를 넘기지 않는다 (히트스톱으로 잠깐 멈춘 것은 상관없음)
+        if (runManager.IsPaused)
             return;
 
         // 1. Enter를 누르면 안내를 바로 끝낸다 (첫 웨이브 전이면 웨이브가 바로 시작됨)
