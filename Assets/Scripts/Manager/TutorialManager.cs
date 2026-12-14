@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 // 조작 안내 단계. 순서대로 진행하고, Off는 안내가 없음 (끝났거나 건너뜀)
 public enum TutorialStep { Move, Swing, Dash, Face, Pair, Done, Off }
 
-// 처음 하는 사람을 위한 조작 안내 (기획서 3-11의 최소판). 게임을 켠 뒤 첫 판에만 나온다 (다시 시작한 판에는 안 나옴).
+// 처음 하는 사람을 위한 조작 안내. 게임을 켠 뒤 첫 판에만 나온다 (다시 시작한 판에는 안 나옴).
 // 이동 · 치기 · 대시는 첫 웨이브 전에(RunManager가 기다림), 면 효과 · 조합은 웨이브 1을 하면서 안내한다.
 // 단계마다 직접 해 보면 다음 단계로 넘어간다. Enter를 누르면 바로 끝낸다.
 public class TutorialManager : MonoBehaviour

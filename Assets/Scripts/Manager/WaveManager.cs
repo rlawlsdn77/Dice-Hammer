@@ -5,7 +5,7 @@ using UnityEngine;
 // 어느 웨이브를 할지는 RunManager가 StartWave로 정한다. 이 오브젝트 위치 = 아레나 가운데.
 public class WaveManager : MonoBehaviour
 {
-    // 묶음 진행 규칙 (기획서 4-4, 웨이브마다 같음)
+    // 묶음 진행 규칙 (웨이브마다 같음)
     private const int NextGroupAliveAtMost = 3;    // 남은 적(예고 중 포함)이 이 수 이하일 때만 다음 묶음
     private const float EmptyWait = 3f;            // 적이 하나도 없으면 묶음 간격 대신 이만큼만 기다림 (초). 웨이브 첫 묶음도 이만큼 뒤
     private const float SpawnStagger = 0.4f;       // 묶음 안에서 한 마리씩 예고하는 간격 (초)
@@ -13,9 +13,10 @@ public class WaveManager : MonoBehaviour
 
     // 스폰 자리: 아레나 가운데에서 SpawnRingRadius m 떨어진 8곳 (레일 변 가운데 쪽: 0° · 45° · 90° …)
     private const int SpawnPointCount = 8;
-    private const float SpawnRingRadius = 10f;     // 레일 안쪽 12m보다 2m 안
+    private const float SpawnRingRadius = 8f;      // 레일 안쪽 12m보다 4m 안 (10m는 위 · 아래 예고 원이 화면 밖에 나올 때가 있었음)
     private const float SpawnSpread = 1.5f;        // 스폰 자리 둘레 이 반지름 안에 흩어서 꺼냄 (m). 예고 원이 겹치지 않게
     private const float MinPlayerDistance = 4f;    // 플레이어와 이보다 가까우면 반대쪽 스폰 자리에 꺼냄
+    private const float SpawnClearDistance = 1.5f; // 적을 꺼내는 순간 플레이어와 이보다 가까우면 이 거리만큼 비켜서 꺼냄 (m). 몸이 겹쳐 끼이지 않게
 
     [SerializeField] private EnemyPool enemyPool;
     [SerializeField] private Transform player;
@@ -81,7 +82,8 @@ public class WaveManager : MonoBehaviour
                 continue;
 
             // 풀(30마리)이 동시에 나올 수 있는 적(남은 3 + 한 묶음 최대 9)보다 넉넉해서 null이 나오지 않는다
-            enemyPool.Get(pending.position);
+            // 예고 원 위에 플레이어가 서 있으면 몸이 겹치지 않게 비킨 자리에 꺼낸다
+            enemyPool.Get(GetClearSpawnPosition(pending.position));
             spawnedCount++;
 
             pending.marker.SetActive(false);
@@ -164,5 +166,26 @@ public class WaveManager : MonoBehaviour
 
         Vector2 spread = Random.insideUnitCircle * SpawnSpread;
         return spawnPoint + new Vector3(spread.x, 0f, spread.y);
+    }
+
+    // 적을 꺼낼 자리. 플레이어와 SpawnClearDistance m보다 가까우면 플레이어 반대쪽으로 그만큼 떨어진 자리로 옮긴다
+    // (캐릭터 컨트롤러끼리는 겹친 채로 서로 밀어내지 않아서, 겹쳐 나오면 끼인다)
+    private Vector3 GetClearSpawnPosition(Vector3 position)
+    {
+        Vector3 fromPlayer = position - player.position;
+        fromPlayer.y = 0f;
+        if (fromPlayer.magnitude >= SpawnClearDistance)
+            return position;
+
+        // 플레이어와 같은 자리면 아레나 가운데 쪽으로 (레일 밖으로 나가지 않게)
+        if (fromPlayer.magnitude < 0.01f)
+        {
+            fromPlayer = transform.position - player.position;
+            fromPlayer.y = 0f;
+        }
+
+        Vector3 clearPosition = player.position + fromPlayer.normalized * SpawnClearDistance;
+        clearPosition.y = position.y;
+        return clearPosition;
     }
 }

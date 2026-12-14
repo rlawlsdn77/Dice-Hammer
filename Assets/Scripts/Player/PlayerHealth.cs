@@ -23,16 +23,15 @@ public class PlayerHealth : MonoBehaviour
     private MaterialPropertyBlock blinkBlock;    // 빨강을 넣은 블록. 재질 사본을 만들지 않으려고 씀
     private bool isBlinkOn;
 
-    private float hurtElapsedTime;   // 마지막으로 맞은 뒤 지난 시간
+    private float hurtElapsedTime;           // 마지막으로 맞은 뒤 지난 시간
+    private float barrierRemainTime;         // 보호막(1겹) 남은 시간. 0보다 크면 다음 피격 1번을 막는다 (4 방패)
+    private float barrierBreakElapsedTime;   // 보호막이 깨진 뒤 지난 시간 (깨진 직후 잠깐 무적)
 
     public float Health { get; private set; }
 
     public bool IsDead => Health <= 0f;
 
-    // 보호막(1겹) 남은 시간. 0보다 크면 다음 피격 1번을 막는다 (4 방패)
-    public float BarrierRemainTime { get; private set; }
-
-    public bool HasBarrier => BarrierRemainTime > 0f;
+    public bool HasBarrier => barrierRemainTime > 0f;
 
     // 체력이나 보호막이 바뀔 때마다 알림. 체력 표시 UI가 받아서 다시 그린다
     public event Action OnHealthChanged;
@@ -44,6 +43,7 @@ public class PlayerHealth : MonoBehaviour
 
         // 처음에는 무적이 아니게 무적 시간이 다 지난 것으로 시작
         hurtElapsedTime = playerConfig.hurtInvincibleTime;
+        barrierBreakElapsedTime = playerConfig.barrierBreakInvincibleTime;
 
         // 켜진 렌더러만 모음 (모델 안의 꺼진 다른 캐릭터는 뺌)
         modelRenderers = model.GetComponentsInChildren<Renderer>();
@@ -54,6 +54,7 @@ public class PlayerHealth : MonoBehaviour
     private void Update()
     {
         hurtElapsedTime += Time.deltaTime;
+        barrierBreakElapsedTime += Time.deltaTime;
 
         // 1. 맞은 뒤 무적 동안 몸을 빨갛게 깜빡인다 (0.1초 켜짐 → 0.1초 꺼짐 반복)
         bool shouldBlinkOn = false;
@@ -79,7 +80,7 @@ public class PlayerHealth : MonoBehaviour
         // 2. 보호막 시간이 다 되면 없앤다
         if (HasBarrier)
         {
-            BarrierRemainTime -= Time.deltaTime;
+            barrierRemainTime -= Time.deltaTime;
             if (HasBarrier == false)
                 OnHealthChanged?.Invoke();
         }
@@ -104,23 +105,26 @@ public class PlayerHealth : MonoBehaviour
         if (IsDead)
             return;
 
-        BarrierRemainTime = duration;
+        barrierRemainTime = duration;
         OnHealthChanged?.Invoke();
     }
 
-    // 적 공격에 맞았을 때. 무적이면(맞은 직후 · 대시 시작 직후) 무시하고, 보호막이 있으면 보호막만 깨진다
+    // 적 공격에 맞았을 때. 무적이면(맞은 직후 · 보호막이 깨진 직후 · 대시 시작 직후) 무시하고, 보호막이 있으면 보호막만 깨진다
     public void TakeDamage(float damage)
     {
         if (IsDead)
             return;
 
-        bool isInvincible = hurtElapsedTime < playerConfig.hurtInvincibleTime || playerController.IsDashInvincible;
-        if (isInvincible)
+        bool isHurtInvincible = hurtElapsedTime < playerConfig.hurtInvincibleTime;
+        bool isBarrierBreakInvincible = barrierBreakElapsedTime < playerConfig.barrierBreakInvincibleTime;
+        if (isHurtInvincible || isBarrierBreakInvincible || playerController.IsDashInvincible)
             return;
 
+        // 보호막이 막으면 깨지고, 적 둘이 거의 같이 쳐도 한꺼번에 맞지 않게 잠깐 무적
         if (HasBarrier)
         {
-            BarrierRemainTime = 0f;
+            barrierRemainTime = 0f;
+            barrierBreakElapsedTime = 0f;
             OnHealthChanged?.Invoke();
             return;
         }

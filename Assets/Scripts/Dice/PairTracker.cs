@@ -38,9 +38,9 @@ public class PairTracker
     private PairConfig config;
     private DicePair[] pairs = new DicePair[3];   // 지금 짝. 칸 순서 = 램프 칸 순서
     private bool[] isLampOn = new bool[3];
+    private int previousPreviousPip;                      // 2타 전에 친 면. 0이면 기록 없음
 
     public int PreviousPip { get; private set; }          // 1타 전에 친 면
-    public int PreviousPreviousPip { get; private set; }  // 2타 전에 친 면. 0이면 기록 없음
     public float LockRemainTime { get; private set; }     // 0보다 크면 잭팟 후 잠금 중
 
     public bool IsLocked => LockRemainTime > 0f;
@@ -67,7 +67,7 @@ public class PairTracker
     public void Reset(int startCenterPip)
     {
         PreviousPip = startCenterPip;
-        PreviousPreviousPip = 0;
+        previousPreviousPip = 0;
         LockRemainTime = 0f;
         TurnOffAllLamps();
         RollPairs();
@@ -102,9 +102,9 @@ public class PairTracker
 
         int slot = -1;
         if (isHit)
-            slot = FindSlot(PreviousPreviousPip, currentPip);
+            slot = FindSlot(previousPreviousPip, currentPip);
 
-        PreviousPreviousPip = PreviousPip;
+        previousPreviousPip = PreviousPip;
         PreviousPip = currentPip;
 
         if (slot < 0)
@@ -125,7 +125,7 @@ public class PairTracker
     }
 
     // 금색 칸: 지금 치면 조합이 완성되는 칸. 십자 네 칸(Dice.Directions 순서)을 isGold에 채운다.
-    // twoAgoPip = 두 번 전 면. 평소에는 PreviousPreviousPip, 스윙 시작부터 판정이 끝날 때까지(주사위는 굴렀고 기록은 아직)는 PreviousPip
+    // twoAgoPip = 두 번 전 면. 평소에는 previousPreviousPip, 스윙 시작부터 판정이 끝날 때까지(주사위는 굴렀고 기록은 아직)는 PreviousPip
     public void GetGoldCells(DiceFaces faces, int twoAgoPip, bool[] isGold)
     {
         for (int i = 0; i < Dice.Directions.Length; i++)

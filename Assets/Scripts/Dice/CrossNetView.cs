@@ -53,6 +53,8 @@ public class CrossNetView : MonoBehaviour
 
     private readonly bool[] isGold = new bool[4];   // 네 칸이 금색 칸인지 (Dice.Directions 순서)
 
+    private MaterialPropertyBlock cellBlock;        // 칸 색을 넣는 블록 (칸 5개가 같이 씀. SetPropertyBlock이 값을 복사해 감)
+
     private void Start()
     {
         // 칸 크기에 맞춰 십자 전체 배율을 정한다
@@ -72,7 +74,7 @@ public class CrossNetView : MonoBehaviour
     }
 
     // 굴릴 때(스윙 시작). 조합 기록은 판정이 끝날 때 바뀌므로 지금은 아직 이번 스윙 전 그대로다.
-    // 그래서 PreviousPip(지난 스윙에 친 면)이 다음 스윙의 '두 번 전 면'이 된다 (판정이 끝난 뒤의 PreviousPreviousPip와 같은 값)
+    // 그래서 PreviousPip(지난 스윙에 친 면)이 다음 스윙의 '두 번 전 면'이 된다 (판정이 끝난 뒤의 previousPreviousPip와 같은 값)
     private void OnDiceRolled(DiceFaces faces)
     {
         twoAgoPip = playerDice.PairTracker.PreviousPip;
@@ -122,8 +124,11 @@ public class CrossNetView : MonoBehaviour
     {
         text.SetText(pip.ToString());
 
-        MaterialPropertyBlock block = new MaterialPropertyBlock();
-        block.SetColor("_BaseColor", faceColors[pip - 1]);
-        cell.SetPropertyBlock(block);
+        // 편집 중(OnValidate)에는 Awake보다 먼저 불릴 수 있어서 처음 쓸 때 만든다
+        if (cellBlock == null)
+            cellBlock = new MaterialPropertyBlock();
+
+        cellBlock.SetColor("_BaseColor", faceColors[pip - 1]);
+        cell.SetPropertyBlock(cellBlock);
     }
 }

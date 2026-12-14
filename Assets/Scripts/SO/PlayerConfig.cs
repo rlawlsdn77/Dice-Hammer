@@ -8,6 +8,7 @@ public class PlayerConfig : ScriptableObject
     [Header("체력")]
     public float maxHealth = 100f;
     public float hurtInvincibleTime = 0.6f;    // 초, 맞은 뒤 무적
+    public float barrierBreakInvincibleTime = 0.3f;   // 초, 보호막이 공격을 막고 깨진 뒤 무적 (깜빡임 없음)
     public float waveClearHeal = 10f;          // 웨이브를 클리어하면 채우는 체력
 
     [Header("이동")]

@@ -190,6 +190,14 @@ public class Enemy : MonoBehaviour
                 modelRenderer.SetPropertyBlock(block);
         }
 
+        // 대상(플레이어)이 쓰러졌으면 그 자리에 선다. 하던 공격 예고도 끈다
+        if (targetHealth.IsDead)
+        {
+            isTelegraphing = false;
+            telegraph.SetActive(false);
+            return;
+        }
+
         // 3. 넉백 중이면 밀려나기만 한다. 마지막 프레임은 남은 시간만큼만 움직여서 정확히 distance m
         if (knockbackRemainTime > 0f)
         {
