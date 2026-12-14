@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0460cfe558092bb42b95dde41a0929c4, type: 3}
+  m_Name: EnemyConfig_RouletteRoller
+  m_EditorClassIdentifier: DiceHammer::EnemyConfig
+  type: 2
+  poolCount: 8
+  maxHp: 75
+  speed: 3
+  attackRange: 0
+  attack: 18
+  attackTelegraphTime: 1
+  attackInterval: 3
+  attackRadius: 0.6
+  knockbackTime: 0.25
+  dyingTime: 0.2
+  turnSpeed: 360
+  guardAngle: 0
+  guardDamageReduction: 0
+  guardBreakPip: 0
+  guardBreakTime: 0
+  pushDistance: 0
+  keepDistanceMin: 4
+  keepDistanceMax: 7
+  chargeDistance: 8
+  chargeSpeed: 12
+  wheelRadius: 0.5
+  shieldStunTime: 2.5
+  wallStunTime: 1.5
+  stunDamageBonus: 0.5
