@@ -160,7 +160,7 @@ public class FaceEffectRunner : MonoBehaviour
                 {
                     if (overlapBuffer[i].TryGetComponent(out Enemy candidate) == false)
                         continue;
-                    if (hitEnemies.Contains(candidate) || chainTargets.Contains(candidate))
+                    if (candidate.IsDead || hitEnemies.Contains(candidate) || chainTargets.Contains(candidate))
                         continue;
 
                     Vector3 toCandidate = candidate.transform.position - source.transform.position;

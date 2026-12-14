@@ -16,6 +16,8 @@ public class PlayerSwing : MonoBehaviour
     [SerializeField] private Animator hammerAnimator;
     [SerializeField] private AnimationClip hammerSwingClip;   // Anim_HammerSwing (길이를 읽는 데만 씀)
 
+    [SerializeField] private HitFeel hitFeel;   // 맞힌 순간 히트스톱 (Manager/HitFeel)
+
     private PlayerDice playerDice;
     private FaceEffectRunner faceEffectRunner;
 
@@ -112,7 +114,7 @@ public class PlayerSwing : MonoBehaviour
 
         for (int i = 0; i < count; i++)
         {
-            if (overlapBuffer[i].TryGetComponent(out Enemy enemy) == false || hitEnemies.Contains(enemy))
+            if (overlapBuffer[i].TryGetComponent(out Enemy enemy) == false || enemy.IsDead || hitEnemies.Contains(enemy))
                 continue;
 
             // 판정 가운데 → 적 중심 (높이 차이는 무시)
@@ -146,8 +148,16 @@ public class PlayerSwing : MonoBehaviour
             faceEffectRunner.Run(swingFace, hitEnemies, swingDirection);
 
         // 2. 조합 판정 (적중했을 때만 조합이 터짐, 헛스윙은 기록만 넘김).
-        //    램프 · 잭팟 잠금은 UI_Pair가 PairTracker를 보고 그린다. 조합 효과 · 잭팟 연출은 아직 없어서 결과는 쓰지 않음
+        //    램프 · 잭팟 잠금은 UI_Pair가 PairTracker를 보고 그린다
         bool isJackpot;
-        playerDice.PairTracker.TryBreak(swingFace.pip, isHit, out isJackpot);
+        int slot = playerDice.PairTracker.TryBreak(swingFace.pip, isHit, out isJackpot);
+
+        // 3. 히트스톱: 잭팟 > 조합 > 일반 타격 중 가장 큰 것 하나만 (헛스윙은 없음)
+        if (isJackpot)
+            hitFeel.HitStop(HitFeelLevel.Jackpot);
+        else if (slot >= 0)
+            hitFeel.HitStop(HitFeelLevel.PairBreak);
+        else if (isHit)
+            hitFeel.HitStop(HitFeelLevel.Normal);
     }
 }

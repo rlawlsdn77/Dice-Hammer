@@ -11,6 +11,9 @@ public class Enemy : MonoBehaviour
     // 맞았을 때 몸이 하얗게 번쩍이는 시간 (초)
     private const float HitFlashTime = 0.1f;
 
+    // 쓰러질 때 하얗게 번쩍이며 작아져 사라지는 시간 (초). 그동안 판정에 안 걸리고 길도 막지 않는다
+    private const float DyingTime = 0.2f;
+
     [Header("몬스터 SO (적 종류마다 다름)")]
     [SerializeField] private EnemyConfig enemyConfig;
 
@@ -58,15 +61,19 @@ public class Enemy : MonoBehaviour
     private MaterialPropertyBlock shownBlock;       // 지금 모델에 넣어 둔 블록. null = 원래 색
     private float hitFlashRemainTime;               // 0보다 크면 하얗게 번쩍이는 중
 
+    private Vector3 normalScale;          // 원래 크기 (쓰러질 때 줄였다가 꺼낼 때 되돌림)
+    private float dyingElapsedTime;       // 쓰러지기 시작한 뒤 지난 시간
+
     // 몸 반경 (m). 스윙 판정이 몸이 부채꼴에 걸쳤는지 볼 때 쓴다
     public float Radius => characterController.radius;
 
-    // 죽어서 풀로 돌아갔으면 true (다시 꺼낼 때까지)
+    // 체력이 0이 되어 쓰러지는 중이거나 풀로 돌아갔으면 true (다시 꺼낼 때까지)
     public bool IsDead => hp <= 0f;
 
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
+        normalScale = transform.localScale;
         healthBarImage = healthBarFill.GetComponent<Image>();
         normalBarColor = healthBarImage.color;
 
@@ -104,11 +111,16 @@ public class Enemy : MonoBehaviour
         knockbackRemainTime = 0f;
         hitFlashRemainTime = 0f;
 
+        // 쓰러질 때 줄인 크기 · 끈 몸 · 체력바를 되돌린다
+        transform.localScale = normalScale;
+        characterController.enabled = true;
+        healthBar.gameObject.SetActive(true);
+
         // 처음 붙었을 때는 바로 예고할 수 있게 간격이 다 지난 것으로 시작
         attackElapsedTime = enemyConfig.attackInterval;
     }
 
-    // 해머 등에 맞았을 때. 체력이 0이 되면 풀로 돌아간다
+    // 해머 등에 맞았을 때. 체력이 0이 되면 쓰러지기 시작한다 (DyingTime 뒤에 풀로 돌아감)
     // 표식이 붙어 있으면 모든 피해(번개 연쇄 등 파생 피해 포함)가 커진다
     public void TakeDamage(float damage)
     {
@@ -121,7 +133,7 @@ public class Enemy : MonoBehaviour
         hp = hp - damage;
         if (hp <= 0f)
         {
-            pool.Return(this);
+            StartDying();
             return;
         }
 
@@ -161,6 +173,13 @@ public class Enemy : MonoBehaviour
     {
         if (target == null)
             return;
+
+        // 0. 쓰러지는 중이면 작아지기만 하고, 다 작아지면 풀로 돌아간다
+        if (IsDead)
+        {
+            UpdateDying();
+            return;
+        }
 
         // 1. 표식 시간이 다 되면 체력 막대 색을 되돌리고 발밑 원을 끈다
         if (markRemainTime > 0f)
@@ -257,6 +276,35 @@ public class Enemy : MonoBehaviour
     private void LateUpdate()
     {
         healthBar.rotation = Camera.main.transform.rotation;
+    }
+
+    // 쓰러지기 시작: 몸을 하얗게 하고, 판정 · 길 막기에서 빠지고(캐릭터 컨트롤러 끔), 체력바 · 예고 · 표식을 끈다
+    private void StartDying()
+    {
+        dyingElapsedTime = 0f;
+        characterController.enabled = false;
+
+        isTelegraphing = false;
+        telegraph.SetActive(false);
+        markRing.SetActive(false);
+        healthBar.gameObject.SetActive(false);
+
+        shownBlock = hitFlashBlock;
+        foreach (Renderer modelRenderer in modelRenderers)
+            modelRenderer.SetPropertyBlock(hitFlashBlock);
+    }
+
+    // 쓰러지는 중: DyingTime 동안 크기를 1 → 0으로 줄이고, 다 줄면 풀로 돌아간다
+    private void UpdateDying()
+    {
+        dyingElapsedTime += Time.deltaTime;
+        float size = 1f - dyingElapsedTime / DyingTime;
+        if (size <= 0f)
+        {
+            pool.Return(this);
+            return;
+        }
+        transform.localScale = normalScale * size;
     }
 
     // 내려치기: 대상 몸이 예고 원에 걸쳐 있으면 피해를 준다 (예고 동안 피했으면 안 맞음)

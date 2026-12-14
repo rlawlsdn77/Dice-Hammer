@@ -40,6 +40,9 @@ public class RunManager : MonoBehaviour
     public int WaveNumber => waveIndex + 1;
     public int WaveCount => waves.Length;
 
+    // Esc 일시정지 중인지. 히트스톱(HitFeel)이 보고 일시정지 중에는 시간을 건드리지 않는다
+    public bool IsPaused => isPaused;
+
     private void Start()
     {
         resultPanel.SetActive(false);

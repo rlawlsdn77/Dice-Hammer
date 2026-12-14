@@ -18,6 +18,8 @@ public class PlayerHealth : MonoBehaviour
     [Header("보호막")]
     [SerializeField] private GameObject barrierRing;   // 보호막이 있는 동안 발밑에 켜는 파란 원 (자식 BarrierRing, 평소 꺼짐)
 
+    [SerializeField] private HitFeel hitFeel;   // 맞은 순간 히트스톱 (Manager/HitFeel)
+
     private PlayerController playerController;
     private Renderer[] modelRenderers;           // 모델의 몸 · 머리카락 · 안경 등
     private MaterialPropertyBlock blinkBlock;    // 빨강을 넣은 블록. 재질 사본을 만들지 않으려고 씀
@@ -132,6 +134,7 @@ public class PlayerHealth : MonoBehaviour
         Health = Mathf.Max(0f, Health - damage);
         hurtElapsedTime = 0f;
         OnHealthChanged?.Invoke();
+        hitFeel.HitStop(HitFeelLevel.Hurt);
 
         // 쓰러지면 조작을 끈다 (이동 · 대시 · 스윙 모두 PlayerController가 돌린다)
         if (IsDead)
