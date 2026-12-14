@@ -22,4 +22,14 @@ public class EnemyConfig : ScriptableObject
     [Header("맞았을 때")]
     public float knockbackTime = 0.25f;  // 넉백으로 밀려나는 시간 (초). 이 시간 동안 같은 속도로 밀려남
     public float dyingTime = 0.2f;       // 쓰러져 작아지며 사라지는 시간 (초). 그동안 판정에 안 걸리고 길도 막지 않음
+
+    [Header("몸 돌리기")]
+    public float turnSpeed;   // 대상 쪽으로 몸을 돌리는 속도 (°/초). 0이면 바로 돎 (칩 경비원)
+
+    [Header("카드 방패병만")]
+    public float guardAngle;             // 정면 가드 각도 (°). 플레이어가 정면 이 각도 안에 있으면 가드
+    public float guardDamageReduction;   // 가드 중 받는 피해 감소 (0.9 = −90%, 파생 피해 포함). 가드 중에는 넉백도 안 받음
+    public int guardBreakPip;            // 이 면으로 직접 치면 가드가 깨짐 (5 강타). 깨는 타격의 피해 · 넉백은 온전히 들어감
+    public float guardBreakTime;         // 가드가 깨져 있는 시간 (초)
+    public float pushDistance;           // 공격이 닿으면 플레이어를 미는 거리 (m)
 }

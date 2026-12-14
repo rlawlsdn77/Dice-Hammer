@@ -23,3 +23,9 @@ MonoBehaviour:
   attackRadius: 1
   knockbackTime: 0.25
   dyingTime: 0.2
+  turnSpeed: 0
+  guardAngle: 0
+  guardDamageReduction: 0
+  guardBreakPip: 0
+  guardBreakTime: 0
+  pushDistance: 0

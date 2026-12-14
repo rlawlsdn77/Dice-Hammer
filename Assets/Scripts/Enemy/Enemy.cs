@@ -406,6 +406,19 @@ public class Enemy : MonoBehaviour, IBakeable
         transform.rotation = Quaternion.LookRotation(moveDir);
     }
 
+    // direction 쪽으로 몸을 돌린다. turnSpeed가 0이면 바로, 아니면 초당 turnSpeed°씩
+    protected void TurnTowards(Vector3 direction)
+    {
+        if (direction.sqrMagnitude < 0.0001f)
+            return;
+
+        Quaternion look = Quaternion.LookRotation(direction);
+        if (enemyConfig.turnSpeed <= 0f)
+            transform.rotation = look;
+        else
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, look, enemyConfig.turnSpeed * Time.deltaTime);
+    }
+
     // CharacterController.Move 중에 무언가에 부딪히면 불린다.
     // 다른 캐릭터(적 · 플레이어)가 아니고 옆에서 막는 면(바닥처럼 위를 보는 면은 뺌)이면 레일 같은 벽에 부딪힌 것
     private void OnControllerColliderHit(ControllerColliderHit hit)
