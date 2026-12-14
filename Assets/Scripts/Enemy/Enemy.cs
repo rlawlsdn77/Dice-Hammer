@@ -27,6 +27,7 @@ public class Enemy : MonoBehaviour, IBakeable
     private Transform target;             // 쫓아갈 대상 (플레이어)
     private PlayerHealth targetHealth;    // 내려칠 때 피해를 줄 대상
     private CheerGauge targetCheer;       // 쓰러질 때 환호를 올려 줄 게이지
+    private UI_DamageNumbers damageNumbers;   // 머리 위 피해 숫자
     private float targetRadius;           // 대상 몸 반경 (m). 몸이 예고 원에 걸치면 맞는다
 
     private float hp;
@@ -45,6 +46,7 @@ public class Enemy : MonoBehaviour, IBakeable
 
     private MaterialPropertyBlock hitFlashBlock;    // 색을 넣은 블록. 재질 사본을 만들지 않으려고 씀 (블록은 저장이 안 돼서 Bind에서 만듦)
     private MaterialPropertyBlock knockbackBlock;
+    private MaterialPropertyBlock telegraphBlock;   // 공격 예고 중 깜빡이는 빨강
     private MaterialPropertyBlock shownBlock;       // 지금 모델에 넣어 둔 블록. null = 원래 색
     private float hitFlashRemainTime;               // 0보다 크면 하얗게 번쩍이는 중
 
@@ -85,9 +87,10 @@ public class Enemy : MonoBehaviour, IBakeable
 #endif
     }
 
-    // 풀이 판 시작에 한 번 부른다 (미리 만들어 꺼 둔 적이라 Awake가 아직 안 불렸을 때). 대상 · 풀 · 색 블록을 정한다
-    public void Bind(EnemyPool ownerPool, Transform newTarget)
+    // 풀이 판 시작에 한 번 부른다 (미리 만들어 꺼 둔 적이라 Awake가 아직 안 불렸을 때). 대상 · 풀 · 피해 숫자 · 색 블록을 정한다
+    public void Bind(EnemyPool ownerPool, Transform newTarget, UI_DamageNumbers newDamageNumbers)
     {
+        damageNumbers = newDamageNumbers;
         characterController = GetComponent<CharacterController>();
         pool = ownerPool;
         target = newTarget;
@@ -102,6 +105,8 @@ public class Enemy : MonoBehaviour, IBakeable
         hitFlashBlock.SetColor("_BaseColor", feedbackConfig.hitFlashColor);
         knockbackBlock = new MaterialPropertyBlock();
         knockbackBlock.SetColor("_BaseColor", feedbackConfig.knockbackColor);
+        telegraphBlock = new MaterialPropertyBlock();
+        telegraphBlock.SetColor("_BaseColor", feedbackConfig.telegraphBlinkColor);
     }
 
     // 풀에서 꺼낼 때 위치 · 체력 · 상태를 처음으로 되돌린다.
@@ -132,14 +137,17 @@ public class Enemy : MonoBehaviour, IBakeable
     }
 
     // 해머 등에 맞았을 때. 체력이 0이 되면 쓰러지기 시작한다 (dyingTime 뒤에 풀로 돌아감)
-    // 표식이 붙어 있으면 모든 피해(번개 연쇄 등 파생 피해 포함)가 커진다
-    public void TakeDamage(float damage)
+    // 표식이 붙어 있으면 모든 피해(번개 연쇄 등 파생 피해 포함)가 커진다. isDerived = 파생 피해 (피해 숫자 색만 다름)
+    public void TakeDamage(float damage, bool isDerived)
     {
         if (IsDead)
             return;
 
-        if (markRemainTime > 0f)
+        bool isMarked = markRemainTime > 0f;
+        if (isMarked)
             damage = damage * (1f + markDamageBonus);
+
+        damageNumbers.Show(transform.position, damage, isDerived, isMarked);
 
         hp = hp - damage;
         if (hp <= 0f)
@@ -205,16 +213,8 @@ public class Enemy : MonoBehaviour, IBakeable
             }
         }
 
-        // 2. 몸 색: 밀려나는 중 = 분홍, 맞은 직후 = 하얗게 번쩍, 나머지 = 원래 색
-        if (hitFlashRemainTime > 0f)
-            hitFlashRemainTime -= Time.deltaTime;
-
-        MaterialPropertyBlock block = null;
-        if (knockbackRemainTime > 0f)
-            block = knockbackBlock;
-        else if (hitFlashRemainTime > 0f)
-            block = hitFlashBlock;
-        SetBodyBlock(block);
+        // 2. 몸 색
+        UpdateBodyColor();
 
         // 대상(플레이어)이 쓰러졌으면 그 자리에 선다. 하던 공격 예고도 끈다
         if (targetHealth.IsDead)
@@ -238,7 +238,7 @@ public class Enemy : MonoBehaviour, IBakeable
                 float damage = wallHitDamage;
                 wallHitDamage = 0f;
                 knockbackRemainTime = 0f;
-                TakeDamage(damage);
+                TakeDamage(damage, true);
             }
             return;
         }
@@ -302,6 +302,29 @@ public class Enemy : MonoBehaviour, IBakeable
     private void LateUpdate()
     {
         healthBar.rotation = Camera.main.transform.rotation;
+    }
+
+    // 몸 색: 밀려나는 중 = 분홍, 맞은 직후 = 하얗게 번쩍, 공격 예고 중 = 빨강 깜빡임, 나머지 = 원래 색
+    private void UpdateBodyColor()
+    {
+        if (hitFlashRemainTime > 0f)
+            hitFlashRemainTime -= Time.deltaTime;
+
+        MaterialPropertyBlock block = null;
+        if (knockbackRemainTime > 0f)
+            block = knockbackBlock;
+        else if (hitFlashRemainTime > 0f)
+            block = hitFlashBlock;
+        else if (isTelegraphing && IsTelegraphBlinkOn())
+            block = telegraphBlock;
+        SetBodyBlock(block);
+    }
+
+    // 예고 시작부터 telegraphBlinkInterval마다 켜짐 · 꺼짐 (켜짐부터)
+    private bool IsTelegraphBlinkOn()
+    {
+        int blinkIndex = (int)(telegraphElapsedTime / feedbackConfig.telegraphBlinkInterval);
+        return blinkIndex % 2 == 0;
     }
 
     // 모델 색 블록을 바꾼다 (바뀔 때만 렌더러에 넣음). null = 원래 색

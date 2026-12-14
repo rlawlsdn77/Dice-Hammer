@@ -62,7 +62,7 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
 
         // 1. 맞은 적마다 면 피해 (죽은 적은 풀로 돌아감)
         foreach (Enemy enemy in hitEnemies)
-            enemy.TakeDamage(damage);
+            enemy.TakeDamage(damage, false);
 
         // 2. 면 효과
         switch (face.faceType)
@@ -129,7 +129,7 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
             return;
 
         foreach (Enemy enemy in comboTargets)
-            enemy.TakeDamage(comboDamage);
+            enemy.TakeDamage(comboDamage, false);
     }
 
     // 6 폭발: 시간이 되면 범위 원을 끈다
@@ -211,7 +211,7 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
             lightningRemainTime = feedbackConfig.lightningShowTime;
 
         foreach (Enemy enemy in chainTargets)
-            enemy.TakeDamage(face.chainDamage);
+            enemy.TakeDamage(face.chainDamage, true);
     }
 
     // from에서 to까지 지그재그 번개 선. 양 끝은 그대로 두고 가운데 점들만 옆으로 무작위로 흔든다

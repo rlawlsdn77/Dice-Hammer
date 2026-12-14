@@ -9,6 +9,8 @@ public class FeedbackConfig : ScriptableObject
     public float hitFlashTime = 0.1f;                                   // 맞은 직후 하얗게 번쩍이는 시간 (초)
     [ColorUsage(false, true)] public Color hitFlashColor = new Color(3f, 3f, 3f);
     [ColorUsage(false, true)] public Color knockbackColor = new Color(4f, 1.5f, 3f);         // 밀려나는 동안 (분홍. 옷이 짙은 초록이라 초록도 1보다 커야 어두워지지 않음)
+    [ColorUsage(false, true)] public Color telegraphBlinkColor = new Color(4f, 0.6f, 0.6f);   // 공격 예고 중 깜빡이는 빨강 (맞은 하양 · 넉백 분홍과 다르게)
+    public float telegraphBlinkInterval = 0.1f;                         // 예고 깜빡임 켜짐 · 꺼짐 간격 (초)
     public Color markedBarColor = Color.white;                          // 1 표식이 붙은 적의 머리 위 체력 막대
 
     [Header("플레이어 몸 색")]
@@ -36,6 +38,15 @@ public class FeedbackConfig : ScriptableObject
     public float goldBlinkCycle = 0.5f;
     public float goldBlinkOnTime = 0.35f;
 
+    [Header("피해 숫자 (적 머리 위, 화면 HUD 아래층)")]
+    public float damageNumberTime = 0.6f;          // 떠 있는 시간 (초). 뒤쪽 절반 동안 흐려짐
+    public float damageNumberStartHeight = 1.4f;   // 적 가운데(피벗)에서 이만큼 위에서 시작 (m). 머리 위 체력바(1.1m)보다 조금 위
+    public float damageNumberRise = 0.8f;          // 떠 있는 동안 올라가는 높이 (m)
+    public float damageNumberSpread = 0.3f;        // 한 적이 여러 번 맞아도 덜 겹치게 옆으로 흩는 폭 (m)
+    public Color directDamageColor = Color.white;                    // 해머 직접 피해 (면 피해 · 2 연타)
+    public Color derivedDamageColor = new Color(1f, 0.85f, 0.3f);    // 파생 피해 (3 번개 · 조합 효과 · 벽꽝)
+    public float markedDamageScale = 1.3f;         // 1 표식으로 커진 피해는 글자를 이만큼 크게
+
     [Header("HUD 색")]
     public Color cheerColor = new Color(0.85f, 0.65f, 0.15f);           // 환호 게이지 차는 중 (금색)
     public Color feverBarColor = new Color(1f, 0.9f, 0.35f);            // 피버 중 게이지 (밝은 금색)
@@ -51,4 +62,5 @@ public class FeedbackConfig : ScriptableObject
 
     [Header("미리 만들어 둘 개수 (편집 중에 씬에 만들어 둠)")]
     public int effectCircleCount = 16;         // 조합 효과 범위 원 (연쇄 폭발은 맞은 적마다 하나)
+    public int damageNumberCount = 40;         // 피해 숫자 (한 번에 떠 있을 수 있는 최대 수)
 }

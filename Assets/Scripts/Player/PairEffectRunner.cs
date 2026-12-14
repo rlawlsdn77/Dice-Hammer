@@ -88,7 +88,7 @@ public class PairEffectRunner : MonoBehaviour, IBakeable
         }
 
         foreach (Enemy enemy in blastTargets)
-            enemy.TakeDamage(data.chainBlastDamage);
+            enemy.TakeDamage(data.chainBlastDamage, true);
     }
 
     // ③ 감전 보호막: 보호막 1겹(있으면 덮어씀) + 플레이어 주변 적에게 한 번 피해
@@ -100,7 +100,7 @@ public class PairEffectRunner : MonoBehaviour, IBakeable
         blastTargets.Clear();
         CollectEnemies(transform.position, data.shockRadius, blastTargets);
         foreach (Enemy enemy in blastTargets)
-            enemy.TakeDamage(data.shockDamage);
+            enemy.TakeDamage(data.shockDamage, true);
     }
 
     // center 둘레 radius m 안에 몸이 걸친 살아 있는 적을 targets에 더한다 (이미 있는 적은 빼고)

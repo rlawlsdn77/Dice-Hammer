@@ -9,6 +9,7 @@ public class EnemyPool : MonoBehaviour, IBakeable
     [SerializeField] private ArenaData arenaData;        // 미리 만들어 둘 수 (enemyPoolCount)
     [SerializeField] private PrebakedPool prebakedEnemies;   // 미리 만든 적 (자기 자신)
     [SerializeField] private Transform player;           // 적이 쫓아갈 대상
+    [SerializeField] private UI_DamageNumbers damageNumbers;   // 적 머리 위 피해 숫자
 
     private List<Enemy> waitingEnemies = new List<Enemy>();    // 꺼져서 기다리는 적
     private List<Enemy> activeEnemies = new List<Enemy>();     // 지금 나와 있는 적
@@ -24,13 +25,13 @@ public class EnemyPool : MonoBehaviour, IBakeable
 #endif
     }
 
-    // 미리 만든 적을 대기 줄에 넣고 대상 · 풀을 알려 준다
+    // 미리 만든 적을 대기 줄에 넣고 대상 · 풀 · 피해 숫자를 알려 준다
     private void Awake()
     {
         foreach (GameObject item in prebakedEnemies.Items)
         {
             Enemy enemy = item.GetComponent<Enemy>();
-            enemy.Bind(this, player);
+            enemy.Bind(this, player, damageNumbers);
             waitingEnemies.Add(enemy);
         }
     }
