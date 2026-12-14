@@ -16,6 +16,7 @@ MonoBehaviour:
   hitFlashColor: {r: 3, g: 3, b: 3, a: 1}
   knockbackColor: {r: 4, g: 1.5, b: 3, a: 1}
   telegraphBlinkColor: {r: 4, g: 0.6, b: 0.6, a: 1}
+  stunColor: {r: 2.5, g: 2.5, b: 0.6, a: 1}
   telegraphBlinkInterval: 0.1
   markedBarColor: {r: 1, g: 1, b: 1, a: 1}
   hurtBlinkColor: {r: 1, g: 0.2, b: 0.2, a: 1}

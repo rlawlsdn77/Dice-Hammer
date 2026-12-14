@@ -31,6 +31,9 @@ public class PlayerController : MonoBehaviour
     private float dashElapsedTime;   // 마지막 대시 시작 뒤 지난 시간
     private Vector3 dashDirection;   // 이번 대시 방향 (월드, 길이 1)
 
+    private Vector3 pushVelocity;    // 밀려나는 속도 (m/s, 방패병 밀치기)
+    private float pushRemainTime;    // 0보다 크면 밀려나는 중 (조작은 그대로 됨)
+
     // 대시 시작 뒤 dashDuration이 안 지났으면 대시 중
     public bool IsDashing => dashElapsedTime < playerConfig.dashDuration;
 
@@ -77,6 +80,7 @@ public class PlayerController : MonoBehaviour
     {
         // 대시 → 이동 → 몸 돌리기 → 스윙 순서. 이동을 먼저 해야 이번 프레임에 바꾼 방향으로 휘두른다
         // 할지 말지(예: 대시 중에는 이동 안 함)는 각 함수 안에서 정한다
+        UpdatePush();
         UpdateDash();
         UpdateMove();
         RotateBody();
@@ -118,6 +122,24 @@ public class PlayerController : MonoBehaviour
             characterController.excludeLayers = 0;
             PushOutOfDashPassLayers();
         }
+    }
+
+    // 적에게 밀려남: direction 쪽으로 distance m를 pushTime 동안 같은 속도로 (레일에 막힘). 조작은 그대로 됨
+    public void Push(Vector3 direction, float distance)
+    {
+        direction.y = 0f;
+        pushVelocity = direction.normalized * (distance / playerConfig.pushTime);
+        pushRemainTime = playerConfig.pushTime;
+    }
+
+    private void UpdatePush()
+    {
+        if (pushRemainTime <= 0f)
+            return;
+
+        float moveTime = Mathf.Min(Time.deltaTime, pushRemainTime);
+        characterController.Move(pushVelocity * moveTime);
+        pushRemainTime -= Time.deltaTime;
     }
 
     // 대시로 통과한 적과 겹쳐 있으면 겹친 만큼 바닥 방향으로 밀어낸다 (CharacterController끼리는 겹친 채로는 서로 밀어내지 않음)

@@ -26,6 +26,7 @@ MonoBehaviour:
   dashDuration: 0.2
   dashInvincibleTime: 0.15
   dashCooldown: 0.8
+  pushTime: 0.2
   cameraPitch: 50
   viewHeight: 15
   deadZoneWidth: 8

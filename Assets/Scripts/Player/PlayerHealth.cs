@@ -1,6 +1,14 @@
 using System;
 using UnityEngine;
 
+// 적 공격이 어떻게 되었는지. 굴리개 · 보스 돌진은 보호막에 막히면 기절한다
+public enum HurtResult
+{
+    Ignored,   // 쓰러졌거나 무적 (피격 · 대시 · 보호막 깨진 직후 · 테스트)
+    Blocked,   // 보호막이 막음 (보호막이 깨짐)
+    Hurt,      // 체력이 깎임
+}
+
 // 플레이어 체력 · 보호막 · 피격 · 쓰러짐.
 // 맞은 직후와 대시 시작 직후에는 무적이고(맞은 뒤 무적 동안 몸이 빨갛게 깜빡임),
 // 체력이 0이 되면 조작을 끈다 (결과 표시 · 다시 시작은 RunManager). 깜빡임 색 · 간격은 FeedbackConfig.
@@ -127,18 +135,15 @@ public class PlayerHealth : MonoBehaviour, IBakeable
     }
 
     // 적 공격에 맞았을 때. 무적이면(맞은 직후 · 보호막이 깨진 직후 · 대시 시작 직후) 무시하고, 보호막이 있으면 보호막만 깨진다
-    public void TakeDamage(float damage)
+    public HurtResult TakeDamage(float damage)
     {
-        if (IsDead)
-            return;
-
-        if (IsInvincibleForTest)
-            return;
+        if (IsDead || IsInvincibleForTest)
+            return HurtResult.Ignored;
 
         bool isHurtInvincible = hurtElapsedTime < playerConfig.hurtInvincibleTime;
         bool isBarrierBreakInvincible = barrierBreakElapsedTime < playerConfig.barrierBreakInvincibleTime;
         if (isHurtInvincible || isBarrierBreakInvincible || playerController.IsDashInvincible)
-            return;
+            return HurtResult.Ignored;
 
         // 보호막이 막으면 깨지고, 적 둘이 거의 같이 쳐도 한꺼번에 맞지 않게 잠깐 무적
         if (HasBarrier)
@@ -146,7 +151,7 @@ public class PlayerHealth : MonoBehaviour, IBakeable
             barrierRemainTime = 0f;
             barrierBreakElapsedTime = 0f;
             OnHealthChanged?.Invoke();
-            return;
+            return HurtResult.Blocked;
         }
 
         float hurtAmount = Mathf.Min(Health, damage);
@@ -159,5 +164,6 @@ public class PlayerHealth : MonoBehaviour, IBakeable
         // 쓰러지면 조작을 끈다 (이동 · 대시 · 스윙 모두 PlayerController가 돌린다)
         if (IsDead)
             playerController.enabled = false;
+        return HurtResult.Hurt;
     }
 }

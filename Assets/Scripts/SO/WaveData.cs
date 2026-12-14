@@ -1,12 +1,39 @@
+using System;
 using UnityEngine;
 
-// 웨이브 하나의 구성과 묶음 진행 규칙. 웨이브마다 에셋 1개 (WaveData_1 ~ WaveData_6).
-// 적 종류가 칩 경비원 하나뿐이라 묶음마다 적 수만 둔다. 스폰 자리 · 예고 시간은 ArenaData.
+// 웨이브 하나의 구성과 묶음 진행 규칙. 웨이브마다 에셋 1개 (WaveData_1 ~).
+// 묶음마다 종류별 적 수를 두고, 묶음 안에서는 섞어서 한 마리씩 나온다. 스폰 자리 · 예고 시간은 ArenaData.
 [CreateAssetMenu(fileName = "WaveData", menuName = "Scriptable Objects/WaveData")]
 public class WaveData : ScriptableObject
 {
-    public int[] groupSizes;   // 묶음마다 적 수 (순서 = 나오는 순서)
-    public float groupGap;     // 묶음 간격 (초). 직전 묶음이 나온 뒤 이 시간이 지나야 다음 묶음
+    // 한 종류의 적 수
+    [Serializable]
+    public class EnemyCount
+    {
+        public EnemyType type;
+        public int count;
+    }
+
+    // 묶음 하나 = 종류별 적 수
+    [Serializable]
+    public class WaveGroup
+    {
+        public EnemyCount[] enemies;
+
+        public int TotalCount
+        {
+            get
+            {
+                int total = 0;
+                foreach (EnemyCount enemy in enemies)
+                    total += enemy.count;
+                return total;
+            }
+        }
+    }
+
+    public WaveGroup[] groups;   // 묶음 (순서 = 나오는 순서)
+    public float groupGap;       // 묶음 간격 (초). 직전 묶음이 나온 뒤 이 시간이 지나야 다음 묶음
 
     [Header("묶음 진행 규칙")]
     public int startWhenAliveAtMost = 3;   // 남은 적(예고 중 포함)이 이 수 이하일 때만 다음 묶음
@@ -19,8 +46,8 @@ public class WaveData : ScriptableObject
         get
         {
             int total = 0;
-            foreach (int size in groupSizes)
-                total += size;
+            foreach (WaveGroup group in groups)
+                total += group.TotalCount;
             return total;
         }
     }

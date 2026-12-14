@@ -15,6 +15,7 @@ public class PrebakedPool : MonoBehaviour
     private bool hasWarnedEmpty;
 
     public IReadOnlyList<GameObject> Items => items;
+    public GameObject Prefab => prefab;
 
     // 꺼져 있는 것 하나 (켜지는 않음 — 켜기 전에 위치 등을 정하도록). 다 쓰고 있으면 null (경고는 한 번만)
     public GameObject Get()

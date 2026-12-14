@@ -18,6 +18,7 @@ public class WaveManager : MonoBehaviour, IBakeable
     // 예고 중인 적 하나 (바닥 원이 떠 있고 아직 안 나옴)
     private class PendingSpawn
     {
+        public EnemyType type;
         public Vector3 position;
         public float remainTime;
         public GameObject marker;   // 예고 원이 모자라 못 띄웠으면 null
@@ -25,7 +26,7 @@ public class WaveManager : MonoBehaviour, IBakeable
 
     private WaveData wave;              // 지금 웨이브. null이면 아무것도 안 함
     private int nextGroupIndex;         // 다음에 시작할 묶음 번호
-    private int groupRemainCount;       // 지금 묶음에서 아직 예고 안 한 적 수
+    private List<EnemyType> groupQueue = new List<EnemyType>();   // 지금 묶음에서 아직 예고 안 한 적 (섞어 둔 순서, 뒤에서부터 꺼냄)
     private int groupSpawnPoint;        // 지금 묶음의 스폰 자리 번호
     private float groupElapsedTime;     // 마지막 묶음을 시작한 뒤 지난 시간
     private float staggerElapsedTime;   // 마지막으로 한 마리 예고한 뒤 지난 시간
@@ -35,7 +36,7 @@ public class WaveManager : MonoBehaviour, IBakeable
     private List<PendingSpawn> pendingSpawns = new List<PendingSpawn>();
 
     // 묶음을 다 시작했고, 예고 안 한 적 · 예고 중인 적 · 나와 있는 적이 없으면 클리어
-    public bool IsWaveCleared => wave != null && nextGroupIndex >= wave.groupSizes.Length && groupRemainCount == 0 && pendingSpawns.Count == 0 && enemyPool.ActiveCount == 0;
+    public bool IsWaveCleared => wave != null && nextGroupIndex >= wave.groups.Length && groupQueue.Count == 0 && pendingSpawns.Count == 0 && enemyPool.ActiveCount == 0;
 
     // 이번 웨이브에 남은 적 수 = 아직 안 나온 적(예고 중 포함) + 나와 있는 적. 첫 웨이브 전(조작 안내 중)이면 -1
     public int RemainingEnemyCount
@@ -74,7 +75,7 @@ public class WaveManager : MonoBehaviour, IBakeable
     {
         wave = newWave;
         nextGroupIndex = 0;
-        groupRemainCount = 0;
+        groupQueue.Clear();
         groupElapsedTime = 0f;
         spawnedCount = 0;
     }
@@ -103,7 +104,7 @@ public class WaveManager : MonoBehaviour, IBakeable
                 continue;
 
             // 예고 원 위에 플레이어가 서 있으면 몸이 겹치지 않게 비킨 자리에 꺼낸다
-            Enemy enemy = enemyPool.Get(GetClearSpawnPosition(pending.position));
+            Enemy enemy = enemyPool.Get(pending.type, GetClearSpawnPosition(pending.position));
             if (enemy == null)
             {
                 WarnPoolEmpty();
@@ -123,15 +124,15 @@ public class WaveManager : MonoBehaviour, IBakeable
         if (wave == null)
             return;
 
-        enemyPool.ReturnAllForTest();
+        enemyPool.ReturnAll();
         foreach (PendingSpawn pending in pendingSpawns)
         {
             if (pending.marker != null)
                 pending.marker.SetActive(false);
         }
         pendingSpawns.Clear();
-        groupRemainCount = 0;
-        nextGroupIndex = wave.groupSizes.Length;
+        groupQueue.Clear();
+        nextGroupIndex = wave.groups.Length;
         spawnedCount = wave.TotalEnemyCount;
     }
 
@@ -139,19 +140,20 @@ public class WaveManager : MonoBehaviour, IBakeable
     private void UpdateGroup()
     {
         // 1. 지금 묶음에서 아직 예고 안 한 적
-        if (groupRemainCount > 0)
+        if (groupQueue.Count > 0)
         {
             if (staggerElapsedTime >= wave.spawnStagger)
             {
-                StartSpawnTelegraph();
-                groupRemainCount--;
+                int last = groupQueue.Count - 1;
+                StartSpawnTelegraph(groupQueue[last]);
+                groupQueue.RemoveAt(last);
                 staggerElapsedTime = 0f;
             }
             return;
         }
 
         // 2. 다음 묶음: 남은 적이 적고 묶음 간격이 지났을 때. 적이 하나도 없으면 짧게만 기다린다
-        if (nextGroupIndex >= wave.groupSizes.Length)
+        if (nextGroupIndex >= wave.groups.Length)
             return;
 
         int aliveCount = enemyPool.ActiveCount + pendingSpawns.Count;
@@ -161,7 +163,7 @@ public class WaveManager : MonoBehaviour, IBakeable
 
         if (aliveCount <= wave.startWhenAliveAtMost && groupElapsedTime >= waitTime)
         {
-            groupRemainCount = wave.groupSizes[nextGroupIndex];
+            FillGroupQueue(wave.groups[nextGroupIndex]);
             nextGroupIndex++;
             groupSpawnPoint = Random.Range(0, spawnPoints.Length);   // 묶음마다 무작위 스폰 자리 하나
             groupElapsedTime = 0f;
@@ -170,7 +172,7 @@ public class WaveManager : MonoBehaviour, IBakeable
     }
 
     // 지금 묶음의 스폰 자리 둘레에 예고 원을 띄우고, spawnTelegraphTime 뒤에 적을 꺼내도록 기억해 둔다
-    private void StartSpawnTelegraph()
+    private void StartSpawnTelegraph(EnemyType type)
     {
         // 1. 스폰 자리 둘레에 흩은 자리. 플레이어와 가까우면 반대쪽 스폰 자리로 바꾼다 (이 묶음의 남은 적도 그쪽에서 나옴)
         Vector3 position = GetSpawnPosition(groupSpawnPoint);
@@ -192,10 +194,30 @@ public class WaveManager : MonoBehaviour, IBakeable
 
         // 3. 예고가 끝나면 Update가 꺼낸다
         PendingSpawn pending = new PendingSpawn();
+        pending.type = type;
         pending.position = position;
         pending.remainTime = arenaData.spawnTelegraphTime;
         pending.marker = marker;
         pendingSpawns.Add(pending);
+    }
+
+    // 묶음의 적을 종류별 수만큼 줄에 넣고 섞는다 (한 종류가 몰려 나오지 않게)
+    private void FillGroupQueue(WaveData.WaveGroup group)
+    {
+        groupQueue.Clear();
+        foreach (WaveData.EnemyCount enemy in group.enemies)
+        {
+            for (int i = 0; i < enemy.count; i++)
+                groupQueue.Add(enemy.type);
+        }
+
+        for (int i = groupQueue.Count - 1; i > 0; i--)
+        {
+            int swapIndex = Random.Range(0, i + 1);
+            EnemyType swap = groupQueue[i];
+            groupQueue[i] = groupQueue[swapIndex];
+            groupQueue[swapIndex] = swap;
+        }
     }
 
     // index번 스폰 자리 둘레 spawnSpread m 안의 무작위 자리

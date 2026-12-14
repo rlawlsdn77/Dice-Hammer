@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0460cfe558092bb42b95dde41a0929c4, type: 3}
   m_Name: EnemyConfig_ChipGuard
   m_EditorClassIdentifier: DiceHammer::EnemyConfig
+  type: 0
+  poolCount: 30
   maxHp: 60
   speed: 3.5
   attackRange: 1.2

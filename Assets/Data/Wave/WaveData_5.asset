@@ -12,7 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd91814b4a547c847bdf75a6124eb949, type: 3}
   m_Name: WaveData_5
   m_EditorClassIdentifier: DiceHammer::WaveData
-  groupSizes: 08000000080000000800000008000000
+  groups:
+  - enemies:
+    - type: 0
+      count: 8
+  - enemies:
+    - type: 0
+      count: 8
+  - enemies:
+    - type: 0
+      count: 8
+  - enemies:
+    - type: 0
+      count: 8
   groupGap: 20
   startWhenAliveAtMost: 3
   emptyWait: 3

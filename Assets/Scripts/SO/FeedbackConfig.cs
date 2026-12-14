@@ -10,6 +10,7 @@ public class FeedbackConfig : ScriptableObject
     [ColorUsage(false, true)] public Color hitFlashColor = new Color(3f, 3f, 3f);
     [ColorUsage(false, true)] public Color knockbackColor = new Color(4f, 1.5f, 3f);         // 밀려나는 동안 (분홍. 옷이 짙은 초록이라 초록도 1보다 커야 어두워지지 않음)
     [ColorUsage(false, true)] public Color telegraphBlinkColor = new Color(4f, 0.6f, 0.6f);   // 공격 예고 중 깜빡이는 빨강 (맞은 하양 · 넉백 분홍과 다르게)
+    [ColorUsage(false, true)] public Color stunColor = new Color(2.5f, 2.5f, 0.6f);          // 기절 중 (노랑)
     public float telegraphBlinkInterval = 0.1f;                         // 예고 깜빡임 켜짐 · 꺼짐 간격 (초)
     public Color markedBarColor = Color.white;                          // 1 표식이 붙은 적의 머리 위 체력 막대
 

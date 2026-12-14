@@ -17,5 +17,4 @@ public class ArenaData : ScriptableObject
 
     [Header("미리 만들어 둘 개수")]
     public int spawnMarkerCount = 12;        // 스폰 예고 원. 동시에 예고 중인 적 최대 수 (남은 적 3 + 한 묶음 최대 9)
-    public int enemyPoolCount = 30;          // 적 풀 = 동시에 나올 수 있는 최대 적 수
 }

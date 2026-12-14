@@ -1,10 +1,14 @@
 using UnityEngine;
 
 // 적 종류별 기본 수치. 종류마다 에셋 1개 (EnemyConfig_ChipGuard 등).
-// 여러 적이 같이 쓰는 에셋이라 적마다 바뀌는 값(지금 체력 등)은 넣지 않는다. 지금 코드가 쓰는 값만 둔다.
+// 여러 적이 같이 쓰는 에셋이라 적마다 바뀌는 값(지금 체력 등)은 넣지 않는다.
+// 종류만의 수치(가드 · 돌진 · 머리 숫자)는 아래 칸에 두고 그 종류만 채운다 (FaceData와 같은 방식).
 [CreateAssetMenu(fileName = "EnemyConfig", menuName = "Scriptable Objects/EnemyConfig")]
 public class EnemyConfig : ScriptableObject
 {
+    public EnemyType type;
+    public int poolCount = 30;   // 미리 만들어 둘 수 = 이 종류가 동시에 나올 수 있는 최대 수
+
     public float maxHp;         // 최대 체력
     public float speed;         // 이동 속도 (m/s)
     public float attackRange;   // 이 거리(중심 사이) 안이면 멈춰서 공격 (m)

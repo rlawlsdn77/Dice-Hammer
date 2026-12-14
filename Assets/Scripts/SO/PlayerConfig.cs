@@ -25,6 +25,9 @@ public class PlayerConfig : ScriptableObject
     public float dashInvincibleTime = 0.15f;   // 초, 대시 시작부터 무적
     public float dashCooldown = 0.8f;          // 초, 대시 시작부터 셈
 
+    [Header("밀려남 (방패병 밀치기)")]
+    public float pushTime = 0.2f;              // 밀려나는 시간 (초). 이 시간 동안 같은 속도로 밀려남
+
     [Header("카메라")]
     public float cameraPitch = 50f;            // 내려다보는 각
     public float viewHeight = 15f;             // 화면 세로 (m)
