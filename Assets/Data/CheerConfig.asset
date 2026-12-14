@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37c5138e10d373441ad6a81c73a1eda5, type: 3}
+  m_Name: CheerConfig
+  m_EditorClassIdentifier: DiceHammer::CheerConfig
+  maxCheer: 100
+  killCheer: 1
+  pairCheer: 5
+  jackpotCheer: 20
+  feverDuration: 8
+  feverSwingCooldown: 0.5
+  feverDamageMultiplier: 1.5

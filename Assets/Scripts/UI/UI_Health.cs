@@ -2,10 +2,18 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 왼쪽 아래 체력 패널: 체력 바(빨간 바 길이 = 남은 체력 비율, 글자 = 남은 체력 / 최대 체력 (+ 보호막))
-// 와 그 아래 대시 바(대시 쿨다운이 찬 만큼, 다 차면 밝은 색).
+// 왼쪽 아래 체력 패널: 맨 위 환호 게이지(금색 바, 피버 중에는 남은 시간 · 밝은 색),
+// 체력 바(빨간 바 길이 = 남은 체력 비율, 글자 = 남은 체력 / 최대 체력 (+ 보호막)),
+// 그 아래 대시 바(대시 쿨다운이 찬 만큼, 다 차면 밝은 색).
 public class UI_Health : MonoBehaviour
 {
+    [Header("환호 게이지 (체력 바 위)")]
+    [SerializeField] private RectTransform cheerFill;     // 오른쪽 끝을 게이지 비율만큼 당긴다
+    [SerializeField] private CheerGauge cheerGauge;
+    [SerializeField] private Color cheerColor = new Color(0.85f, 0.65f, 0.15f);   // 차는 중 (금색)
+    [SerializeField] private Color feverColor = new Color(1f, 0.9f, 0.35f);       // 피버 중 (밝은 금색)
+
+    [Header("체력 바")]
     // 빨간 바. 왼쪽 끝은 고정하고 오른쪽 끝(anchorMax.x)을 남은 체력 비율만큼 당긴다
     [SerializeField] private RectTransform healthFill;
     [SerializeField] private TMP_Text healthText;
@@ -19,10 +27,12 @@ public class UI_Health : MonoBehaviour
     [SerializeField] private Color dashChargingColor = new Color(0.4f, 0.45f, 0.55f); // 쿨다운 중
 
     private Image dashFillImage;
+    private Image cheerFillImage;
 
     private void Start()
     {
         dashFillImage = dashFill.GetComponent<Image>();
+        cheerFillImage = cheerFill.GetComponent<Image>();
         ShowHealth();
         // 체력이 바뀌면 다시 그린다
         playerHealth.OnHealthChanged += ShowHealth;
@@ -33,7 +43,7 @@ public class UI_Health : MonoBehaviour
         playerHealth.OnHealthChanged -= ShowHealth;
     }
 
-    // 대시 바는 매 프레임 바뀌므로 Update에서 그린다
+    // 대시 바 · 환호 게이지는 매 프레임 바뀌므로 Update에서 그린다
     private void Update()
     {
         float ratio = playerController.DashReadyRatio;
@@ -43,6 +53,12 @@ public class UI_Health : MonoBehaviour
             dashFillImage.color = dashReadyColor;
         else
             dashFillImage.color = dashChargingColor;
+
+        cheerFill.anchorMax = new Vector2(cheerGauge.GaugeRatio, 1f);
+        if (cheerGauge.IsFever)
+            cheerFillImage.color = feverColor;
+        else
+            cheerFillImage.color = cheerColor;
     }
 
     private void ShowHealth()

@@ -78,11 +78,14 @@ public class FaceEffectRunner : MonoBehaviour
     }
 
     // face 면으로 hitEnemies를 쳤을 때 피해와 면 효과. swingDirection = 휘두른 방향 (월드, 길이 1)
-    public void Run(FaceData face, List<Enemy> hitEnemies, Vector3 swingDirection)
+    // damageMultiplier = 해머 직접 피해(면 피해 · 2 연타 두 번째 타격)에 곱하는 값 (피버 1.5, 평소 1). 파생 피해(3 번개)에는 안 곱함
+    public void Run(FaceData face, List<Enemy> hitEnemies, Vector3 swingDirection, float damageMultiplier)
     {
+        float damage = face.damage * damageMultiplier;
+
         // 1. 맞은 적마다 면 피해 (죽은 적은 풀로 돌아감)
         foreach (Enemy enemy in hitEnemies)
-            enemy.TakeDamage(face.damage);
+            enemy.TakeDamage(damage);
 
         // 2. 면 효과
         switch (face.faceType)
@@ -100,7 +103,7 @@ public class FaceEffectRunner : MonoBehaviour
                     if (enemy.IsDead == false)
                         comboTargets.Add(enemy);
                 }
-                comboDamage = face.damage;
+                comboDamage = damage;
                 comboRemainTime = face.comboInterval;
                 break;
 

@@ -7,6 +7,7 @@ using UnityEngine;
 public class PlayerSwing : MonoBehaviour
 {
     [SerializeField] private SwingConfig swingConfig;
+    [SerializeField] private CheerConfig cheerConfig;   // 피버 중 스윙 쿨다운 · 피해 배율
     [SerializeField] private LayerMask hitLayers;   // 판정할 레이어 (Enemy)
 
     // 면 6개의 수치 (FaceData_1_Mark ~ FaceData_6_Blast). 순서는 상관없고 pip으로 찾는다
@@ -22,6 +23,7 @@ public class PlayerSwing : MonoBehaviour
     private PlayerDice playerDice;
     private FaceEffectRunner faceEffectRunner;
     private PairEffectRunner pairEffectRunner;
+    private CheerGauge cheerGauge;
 
     // 판정 때 OverlapSphere 결과를 담는 버퍼 (매번 새 배열을 만들지 않게). 적 풀 최대 수보다 넉넉히
     private readonly Collider[] overlapBuffer = new Collider[64];
@@ -35,14 +37,23 @@ public class PlayerSwing : MonoBehaviour
     // 스윙 시작 뒤 스윙 전체 시간이 안 지났으면 스윙 중 (PlayerController가 이동을 느리게 · 방향을 고정)
     public bool IsSwinging => swingElapsedTime < swingConfig.SwingDuration;
 
-    // 스윙 시작 뒤 swingCooldown이 지났으면 다음 스윙을 할 수 있다
-    public bool CanSwing => swingElapsedTime >= swingConfig.swingCooldown;
+    // 스윙 시작 뒤 쿨다운(피버 중에는 더 짧음)이 지났으면 다음 스윙을 할 수 있다
+    public bool CanSwing
+    {
+        get
+        {
+            if (cheerGauge.IsFever)
+                return swingElapsedTime >= cheerConfig.feverSwingCooldown;
+            return swingElapsedTime >= swingConfig.swingCooldown;
+        }
+    }
 
     private void Awake()
     {
         playerDice = GetComponent<PlayerDice>();
         faceEffectRunner = GetComponent<FaceEffectRunner>();
         pairEffectRunner = GetComponent<PairEffectRunner>();
+        cheerGauge = GetComponent<CheerGauge>();
 
         // 처음에는 바로 휘두를 수 있게 쿨다운이 다 지난 것으로 시작
         swingElapsedTime = swingConfig.swingCooldown;
@@ -203,18 +214,25 @@ public class PlayerSwing : MonoBehaviour
     {
         bool isHit = hitEnemies.Count > 0;
 
-        // 1. 맞은 적에게 면 피해 · 면 효과 (적중했을 때만)
+        // 1. 맞은 적에게 면 피해 · 면 효과 (적중했을 때만). 피버 중에는 해머 직접 피해가 커진다
+        float damageMultiplier = 1f;
+        if (cheerGauge.IsFever)
+            damageMultiplier = cheerConfig.feverDamageMultiplier;
+
         if (isHit)
-            faceEffectRunner.Run(swingFace, hitEnemies, swingDirection);
+            faceEffectRunner.Run(swingFace, hitEnemies, swingDirection, damageMultiplier);
 
         // 2. 조합 판정 (적중했을 때만 조합이 터짐, 헛스윙은 기록만 넘김).
         //    램프 · 잭팟 잠금은 UI_Pair가 PairTracker를 보고 그린다
         bool isJackpot;
         int slot = playerDice.PairTracker.TryBreak(swingFace.pip, isHit, out isJackpot);
 
-        // 3. 조합 효과 (조합이 터졌을 때만, 면 효과 다음). 효과는 램프 칸에 고정이라 잭팟으로 짝이 바뀌어도 같다
+        // 3. 조합 효과 · 환호 (조합이 터졌을 때만, 면 효과 다음). 효과는 램프 칸에 고정이라 잭팟으로 짝이 바뀌어도 같다
         if (slot >= 0)
+        {
             pairEffectRunner.Run(playerDice.PairTracker.GetPair(slot).effect, hitEnemies, swingDirection, isJackpot);
+            cheerGauge.AddPairBreak(isJackpot);
+        }
 
         // 4. 히트스톱: 잭팟 > 조합 > 일반 타격 중 가장 큰 것 하나만 (헛스윙은 없음)
         if (isJackpot)

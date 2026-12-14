@@ -40,6 +40,7 @@ public class Enemy : MonoBehaviour
     private EnemyPool pool;               // 죽으면 돌아갈 풀. EnemyPool이 꺼낼 때 정해 준다
     private Transform target;             // 쫓아갈 대상 (보통 플레이어). EnemyPool이 꺼낼 때 정해 준다
     private PlayerHealth targetHealth;    // 내려칠 때 피해를 줄 대상
+    private CheerGauge targetCheer;       // 쓰러질 때 환호를 올려 줄 게이지 (대상에 붙어 있음)
     private float targetRadius;           // 대상 몸 반경 (m). 몸이 예고 원에 걸치면 맞는다
 
     private float hp;
@@ -100,6 +101,7 @@ public class Enemy : MonoBehaviour
         transform.position = position;
         target = newTarget;
         targetHealth = newTarget.GetComponent<PlayerHealth>();
+        targetCheer = newTarget.GetComponent<CheerGauge>();
         targetRadius = newTarget.GetComponent<CharacterController>().radius;
         pool = ownerPool;
 
@@ -303,9 +305,10 @@ public class Enemy : MonoBehaviour
         healthBar.rotation = Camera.main.transform.rotation;
     }
 
-    // 쓰러지기 시작: 몸을 하얗게 하고, 판정 · 길 막기에서 빠지고(캐릭터 컨트롤러 끔), 체력바 · 예고 · 표식을 끈다
+    // 쓰러지기 시작: 환호를 올리고, 몸을 하얗게 하고, 판정 · 길 막기에서 빠지고(캐릭터 컨트롤러 끔), 체력바 · 예고 · 표식을 끈다
     private void StartDying()
     {
+        targetCheer.AddKill();
         dyingElapsedTime = 0f;
         characterController.enabled = false;
 
