@@ -15,6 +15,8 @@ MonoBehaviour:
   pip: 2
   faceType: 2
   damage: 10
+  faceColor: {r: 0.95, g: 0.5, b: 0.15, a: 1}
+  faceIcon: {fileID: 21300000, guid: 8b91405295c6da64d90e9fb955deca8c, type: 3}
   markDuration: 0
   markDamageBonus: 0
   comboInterval: 0.2

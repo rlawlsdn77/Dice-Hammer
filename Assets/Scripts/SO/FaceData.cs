@@ -12,6 +12,10 @@ public class FaceData : ScriptableObject
     public FaceType faceType;  // 어떤 면 효과를 낼지
     public float damage;       // 해머로 친 적에게 주는 피해
 
+    [Header("표시 (발밑 십자 칸 · 면 효과 표)")]
+    public Color faceColor = Color.white;   // 칸 색. 바닥 초록 · 금색 칸과 헷갈리지 않게 초록 · 노랑은 안 쓴다
+    public Sprite faceIcon;                 // 숫자 아래 작은 흰 아이콘 (Art/Icon)
+
     [Header("1 표식")]
     public float markDuration;      // 표식 지속 시간 (초)
     public float markDamageBonus;   // 표식이 붙은 적이 받는 피해 증가 (0.2 = +20%)

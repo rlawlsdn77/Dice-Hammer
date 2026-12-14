@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-// 발밑 십자 전개도에 주사위 다섯 면의 숫자를 쓰고, 칸을 그 면의 색으로 칠한다.
+// 발밑 십자 전개도에 주사위 다섯 면의 숫자 · 아이콘을 쓰고, 칸을 그 면의 색으로 칠한다 (색 · 아이콘은 FaceData).
 // PlayerDice.OnRolled를 구독해서 굴릴 때마다 다시 그린다.
 // 플레이 중에는 네 칸 중 '지금 치면 조합 완성'인 칸(금색 칸)에 금색 테두리를 깜빡인다.
 // [ExecuteAlways]: 에디터에서도 Start · OnEnable이 불려서, 플레이 전에도 시작 면(Dice.Start)의 숫자와 색이 보인다
@@ -32,17 +32,15 @@ public class CrossNetView : MonoBehaviour
     [SerializeField] private Renderer downCell;
     [SerializeField] private Renderer leftCell;
 
-    [Header("면 색 (1 ~ 6 순서)")]
-    // 1 빨강 · 2 주황 · 3 하늘 · 4 남색 · 5 분홍 · 6 모래. 바닥 초록 · 금색 칸과 겹치지 않게 초록 · 노랑은 안 쓴다
-    [SerializeField] private Color[] faceColors =
-    {
-        new Color(0.85f, 0.2f, 0.2f),
-        new Color(0.95f, 0.5f, 0.15f),
-        new Color(0.3f, 0.7f, 0.9f),
-        new Color(0.2f, 0.25f, 0.6f),
-        new Color(0.9f, 0.4f, 0.65f),
-        new Color(0.8f, 0.7f, 0.5f),
-    };
+    [Header("칸 아이콘 (숫자 아래 작은 흰 그림)")]
+    [SerializeField] private SpriteRenderer centerIcon;
+    [SerializeField] private SpriteRenderer upIcon;
+    [SerializeField] private SpriteRenderer rightIcon;
+    [SerializeField] private SpriteRenderer downIcon;
+    [SerializeField] private SpriteRenderer leftIcon;
+
+    // 면 6개의 색 · 아이콘 (1 ~ 6 순서)
+    [SerializeField] private FaceData[] faceDatas;
 
     [Header("금색 칸 테두리 (Dice.Directions 순서: 위 · 오른쪽 · 아래 · 왼쪽)")]
     // 칸마다 자식 GoldFrame (Mat_GoldFrame). 금색 칸일 때만 켠다
@@ -97,38 +95,32 @@ public class CrossNetView : MonoBehaviour
             goldFrames[i].enabled = isGold[i] && isBlinkOn;
     }
 
-    // 면 숫자(1 ~ 6)의 색. 면 효과 표(UI_FaceGuide)도 같은 색을 쓴다
-    public Color GetFaceColor(int pip)
-    {
-        return faceColors[pip - 1];
-    }
-
-    // Inspector 값(면 색 등)을 바꾸면 바로 다시 그린다
-    private void OnValidate()
-    {
-        Draw(playerDice.Faces);
-    }
-
     private void Draw(DiceFaces faces)
     {
-        DrawCell(centerText, centerCell, faces.Center);
-        DrawCell(upText, upCell, faces.Up);
-        DrawCell(rightText, rightCell, faces.Right);
-        DrawCell(downText, downCell, faces.Down);
-        DrawCell(leftText, leftCell, faces.Left);
+        // 편집 중 컴포넌트를 막 붙여서 면 데이터가 아직 안 들어왔으면 그리지 않는다
+        if (faceDatas == null || faceDatas.Length < 6)
+            return;
+
+        DrawCell(centerText, centerCell, centerIcon, faces.Center);
+        DrawCell(upText, upCell, upIcon, faces.Up);
+        DrawCell(rightText, rightCell, rightIcon, faces.Right);
+        DrawCell(downText, downCell, downIcon, faces.Down);
+        DrawCell(leftText, leftCell, leftIcon, faces.Left);
     }
 
-    // 칸 하나에 면 숫자를 쓰고, 칸을 그 면의 색으로 칠한다
+    // 칸 하나에 면 숫자 · 아이콘을 쓰고, 칸을 그 면의 색으로 칠한다
     // 색은 재질 사본을 만들지 않게 MaterialPropertyBlock으로 이 칸에만 넣는다
-    private void DrawCell(TMP_Text text, Renderer cell, int pip)
+    private void DrawCell(TMP_Text text, Renderer cell, SpriteRenderer icon, int pip)
     {
+        FaceData face = faceDatas[pip - 1];
         text.SetText(pip.ToString());
+        icon.sprite = face.faceIcon;
 
         // 편집 중(OnValidate)에는 Awake보다 먼저 불릴 수 있어서 처음 쓸 때 만든다
         if (cellBlock == null)
             cellBlock = new MaterialPropertyBlock();
 
-        cellBlock.SetColor("_BaseColor", faceColors[pip - 1]);
+        cellBlock.SetColor("_BaseColor", face.faceColor);
         cell.SetPropertyBlock(cellBlock);
     }
 }

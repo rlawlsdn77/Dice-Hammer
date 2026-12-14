@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 면별 효과 표 (화면 오른쪽 위). 판 내내 떠 있어서 숫자마다 무슨 효과인지 언제든 다시 볼 수 있다.
-// 줄마다 면 색 칸(발밑 십자와 같은 색) + 효과 이름 + 짧은 설명. 설명의 수치는 FaceData에서 읽는다.
+// 줄마다 면 색 칸(발밑 십자와 같은 색 · 숫자 · 아이콘) + 효과 이름 + 짧은 설명. 색 · 아이콘 · 설명의 수치는 FaceData에서 읽는다.
 public class UI_FaceGuide : MonoBehaviour
 {
     // 면 효과 이름 (면 숫자 1 ~ 6 순서, 조작 안내와 같은 이름)
@@ -13,12 +13,12 @@ public class UI_FaceGuide : MonoBehaviour
     [System.Serializable]
     public class FaceRow
     {
-        public Image colorBox;      // 면 색 칸 (안에 숫자)
+        public Image colorBox;      // 면 색 칸 (안에 숫자 · 아이콘)
+        public Image icon;          // 칸 안 숫자 오른쪽의 흰 아이콘
         public TMP_Text infoText;   // 효과 이름 + 설명
     }
 
     [SerializeField] private FaceData[] faceDatas;        // 면 6개의 수치 (1 ~ 6 순서)
-    [SerializeField] private CrossNetView crossNetView;   // 면 색 (발밑 십자와 같은 색을 쓰려고)
     [SerializeField] private FaceRow[] rows;              // 표 6줄 (1 ~ 6 순서)
 
     private void Start()
@@ -26,7 +26,8 @@ public class UI_FaceGuide : MonoBehaviour
         for (int i = 0; i < rows.Length; i++)
         {
             FaceData face = faceDatas[i];
-            rows[i].colorBox.color = crossNetView.GetFaceColor(face.pip);
+            rows[i].colorBox.color = face.faceColor;
+            rows[i].icon.sprite = face.faceIcon;
 
             // 이름은 굵게, 설명은 회색으로 같은 자리(pos)에서 시작해 줄을 맞춘다
             string description = GetDescription(face);
