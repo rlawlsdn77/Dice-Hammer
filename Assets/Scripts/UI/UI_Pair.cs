@@ -69,6 +69,17 @@ public class UI_Pair : MonoBehaviour
         playerDice.PairTracker.OnChanged -= ShowLamps;
     }
 
+    // 조합 효과 이름 · 색 (배너 UI_Banner도 램프와 같은 이름 · 색을 쓴다)
+    public string GetEffectName(PairEffectType effect)
+    {
+        return EffectNames[(int)effect];
+    }
+
+    public Color GetEffectColor(PairEffectType effect)
+    {
+        return effectColors[(int)effect];
+    }
+
     private void ShowLamps()
     {
         PairTracker tracker = playerDice.PairTracker;

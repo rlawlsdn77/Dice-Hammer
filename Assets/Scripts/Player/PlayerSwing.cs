@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 스윙 동작 · 판정 · 조합. PlayerController가 Swing(칸 방향, 휘두를 방향)으로 시작하고 Tick()으로 매 프레임 진행시킨다.
-// 주사위를 굴리고 → 선딜 → 판정 → 후딜. 판정이 끝날 때 맞은 적에게 면 피해 · 면 효과(FaceEffectRunner)를 주고 조합 판정을 한다 (헛스윙은 기록만 넘김).
+// 주사위를 굴리고 → 선딜 → 판정 → 후딜. 판정이 끝날 때 맞은 적에게 면 피해 · 면 효과(FaceEffectRunner)를 주고
+// 조합 판정을 해서 터지면 조합 효과(PairEffectRunner)를 낸다 (헛스윙은 기록만 넘김).
 public class PlayerSwing : MonoBehaviour
 {
     [SerializeField] private SwingConfig swingConfig;
@@ -20,6 +21,7 @@ public class PlayerSwing : MonoBehaviour
 
     private PlayerDice playerDice;
     private FaceEffectRunner faceEffectRunner;
+    private PairEffectRunner pairEffectRunner;
 
     // 판정 때 OverlapSphere 결과를 담는 버퍼 (매번 새 배열을 만들지 않게). 적 풀 최대 수보다 넉넉히
     private readonly Collider[] overlapBuffer = new Collider[64];
@@ -40,6 +42,7 @@ public class PlayerSwing : MonoBehaviour
     {
         playerDice = GetComponent<PlayerDice>();
         faceEffectRunner = GetComponent<FaceEffectRunner>();
+        pairEffectRunner = GetComponent<PairEffectRunner>();
 
         // 처음에는 바로 휘두를 수 있게 쿨다운이 다 지난 것으로 시작
         swingElapsedTime = swingConfig.swingCooldown;
@@ -209,7 +212,11 @@ public class PlayerSwing : MonoBehaviour
         bool isJackpot;
         int slot = playerDice.PairTracker.TryBreak(swingFace.pip, isHit, out isJackpot);
 
-        // 3. 히트스톱: 잭팟 > 조합 > 일반 타격 중 가장 큰 것 하나만 (헛스윙은 없음)
+        // 3. 조합 효과 (조합이 터졌을 때만, 면 효과 다음). 효과는 램프 칸에 고정이라 잭팟으로 짝이 바뀌어도 같다
+        if (slot >= 0)
+            pairEffectRunner.Run(playerDice.PairTracker.GetPair(slot).effect, hitEnemies, swingDirection, isJackpot);
+
+        // 4. 히트스톱: 잭팟 > 조합 > 일반 타격 중 가장 큰 것 하나만 (헛스윙은 없음)
         if (isJackpot)
             hitFeel.HitStop(HitFeelLevel.Jackpot);
         else if (slot >= 0)

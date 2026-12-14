@@ -121,7 +121,7 @@ public class FaceEffectRunner : MonoBehaviour
                     if (pushDirection.magnitude < 0.01f)
                         pushDirection = swingDirection;
 
-                    enemy.Knockback(pushDirection, face.knockbackDistance);
+                    enemy.Knockback(pushDirection, face.knockbackDistance, 0f);   // 넉백만으로는 벽 충돌 피해 없음
                 }
                 break;
 

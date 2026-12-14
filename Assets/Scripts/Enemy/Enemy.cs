@@ -54,6 +54,8 @@ public class Enemy : MonoBehaviour
 
     private Vector3 knockbackVelocity;    // 넉백으로 밀려나는 속도 (m/s)
     private float knockbackRemainTime;    // 0보다 크면 넉백 중 (움직이지도 공격하지도 않음)
+    private float wallHitDamage;          // 넉백 중 레일에 부딪히면 받을 피해 (② 벽꽝만, 0이면 없음)
+    private bool isWallHit;               // 이번 넉백 이동이 레일 같은 벽에 부딪혔는지 (OnControllerColliderHit)
 
     private Renderer[] modelRenderers;              // 모델의 몸 (모델 안의 꺼진 다른 캐릭터는 뺌)
     private MaterialPropertyBlock hitFlashBlock;    // 색을 넣은 블록. 재질 사본을 만들지 않으려고 씀
@@ -109,6 +111,7 @@ public class Enemy : MonoBehaviour
         healthBarImage.color = normalBarColor;
         markRing.SetActive(false);
         knockbackRemainTime = 0f;
+        wallHitDamage = 0f;
         hitFlashRemainTime = 0f;
 
         // 쓰러질 때 줄인 크기 · 끈 몸 · 체력바를 되돌린다
@@ -155,8 +158,9 @@ public class Enemy : MonoBehaviour
         markRing.SetActive(true);
     }
 
-    // 5 강타: direction 쪽으로 distance m 밀려난다 (레일 · 다른 적에 막힘). 하던 공격 예고는 취소된다
-    public void Knockback(Vector3 direction, float distance)
+    // 5 강타 · ② 벽꽝: direction 쪽으로 distance m 밀려난다 (레일 · 다른 적에 막힘). 하던 공격 예고는 취소된다.
+    // wallDamage가 0보다 크면(벽꽝) 밀려나다 레일에 부딪힐 때 그 피해를 한 번 받고 멈춘다
+    public void Knockback(Vector3 direction, float distance, float wallDamage)
     {
         if (IsDead)
             return;
@@ -164,6 +168,7 @@ public class Enemy : MonoBehaviour
         direction.y = 0f;
         knockbackVelocity = direction.normalized * (distance / KnockbackTime);
         knockbackRemainTime = KnockbackTime;
+        wallHitDamage = wallDamage;
 
         isTelegraphing = false;
         telegraph.SetActive(false);
@@ -221,8 +226,18 @@ public class Enemy : MonoBehaviour
         if (knockbackRemainTime > 0f)
         {
             float moveTime = Mathf.Min(Time.deltaTime, knockbackRemainTime);
+            isWallHit = false;
             characterController.Move(knockbackVelocity * moveTime);
             knockbackRemainTime -= Time.deltaTime;
+
+            // ② 벽꽝: 레일에 부딪히면 피해를 한 번 받고 멈춘다
+            if (isWallHit && wallHitDamage > 0f)
+            {
+                float damage = wallHitDamage;
+                wallHitDamage = 0f;
+                knockbackRemainTime = 0f;
+                TakeDamage(damage);
+            }
             return;
         }
 
@@ -270,6 +285,16 @@ public class Enemy : MonoBehaviour
         Vector3 moveDir = toTarget.normalized;
         characterController.Move(moveDir * enemyConfig.speed * Time.deltaTime);
         transform.rotation = Quaternion.LookRotation(moveDir);
+    }
+
+    // CharacterController.Move 중에 무언가에 부딪히면 불린다.
+    // 다른 캐릭터(적 · 플레이어)가 아니고 옆에서 막는 면(바닥처럼 위를 보는 면은 뺌)이면 레일 같은 벽에 부딪힌 것
+    private void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        bool isCharacter = hit.collider is CharacterController;
+        bool isSideFace = Mathf.Abs(hit.normal.y) < 0.5f;
+        if (isCharacter == false && isSideFace)
+            isWallHit = true;
     }
 
     // 적이 돌아도 체력바는 늘 화면을 똑바로 보게, 몸을 돌린 뒤(Update 뒤)에 카메라와 같은 방향으로 맞춘다
