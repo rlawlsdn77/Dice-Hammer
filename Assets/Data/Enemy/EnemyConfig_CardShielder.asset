@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DiceHammer::EnemyConfig
   type: 1
   poolCount: 8
+  chipReward: 2
   maxHp: 90
   speed: 2.5
   attackRange: 1.5
@@ -29,3 +30,13 @@ MonoBehaviour:
   guardBreakPip: 5
   guardBreakTime: 4
   pushDistance: 2
+  keepDistanceMin: 0
+  keepDistanceMax: 0
+  chargeDistance: 0
+  chargeSpeed: 0
+  wheelRadius: 0
+  shieldStunTime: 0
+  wallStunTime: 0
+  stunDamageBonus: 0
+  headChangeTime: 0
+  headBlinkTime: 0

@@ -16,11 +16,12 @@ MonoBehaviour:
   faceType: 2
   damage: 10
   displayName: "\uC5F0\uD0C0"
-  description: "\uB450 \uBC88 \uB54C\uB9BC"
+  description: "{0}\uBC88 \uB54C\uB9BC"
   faceColor: {r: 0.95, g: 0.5, b: 0.15, a: 1}
   faceIcon: {fileID: 21300000, guid: 8b91405295c6da64d90e9fb955deca8c, type: 3}
   markDuration: 0
   markDamageBonus: 0
+  comboHitCount: 2
   comboInterval: 0.2
   chainCount: 0
   chainRange: 0

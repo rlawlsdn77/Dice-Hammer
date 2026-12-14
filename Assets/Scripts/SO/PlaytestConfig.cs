@@ -9,6 +9,9 @@ public class PlaytestConfig : ScriptableObject
     public float altViewHeight = 12f;       // 1: 화면 세로 (m). 기본은 PlayerConfig.viewHeight 15
     public float altSwingCooldown = 0.7f;   // 2: 스윙 쿨다운 (초). 기본은 SwingConfig.swingCooldown 1
 
+    [Header("개발 키")]
+    public int devChips = 100;              // F5: 칩을 이만큼 더함
+
     [Header("플레이 기록 (Application.persistentDataPath 아래)")]
     public string logFileName = "playlog.csv";
     public int logWaveColumns = 6;          // 웨이브별 걸린 시간 칸 수 (짧은 판 · 쓰러진 판은 앞 칸만 채움)

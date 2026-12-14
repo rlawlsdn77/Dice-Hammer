@@ -7,11 +7,11 @@ using UnityEngine.SceneManagement;
 // 판이 끝난 까닭
 public enum RunResult { Clear, Dead, Quit }
 
-// 판 흐름 (프로토타입 최소). 웨이브를 차례로 진행하고(WaveManager), 웨이브를 클리어할 때마다 체력을 조금 채운다.
+// 판 흐름. 웨이브를 차례로 진행하고(WaveManager), 웨이브를 클리어할 때마다 체력을 조금 채우고 클리어 칩을 준다.
 // 마지막 웨이브를 클리어하면 클리어, 플레이어가 쓰러지면 실패. 어느 쪽이든 램프 아래에 결과를 띄우고, Enter를 누르면 씬을 처음부터 다시 연다.
-// 각인소 · 보스는 아직 없어서 웨이브 사이에는 같은 자리에 "웨이브 N 클리어!"를 잠깐 띄우고 바로 다음 웨이브를 시작한다.
+// 웨이브 사이: 같은 자리에 "웨이브 N 클리어!"를 잠깐 띄운 뒤 각인소(UI_EngraveShop)를 열고, 닫으면 다음 웨이브를 시작한다.
 // Esc = 일시정지 (시간 · 조작 멈춤), 일시정지 중 Q = 게임 끄기. 웨이브 구성은 RunData, 글자는 TextData.
-// 시간 멈춤(Time.timeScale)은 여기서만 바꾼다: 일시정지 중이거나 히트스톱(HitFeel) 중이면 0.
+// 시간 멈춤(Time.timeScale)은 여기서만 바꾼다: 일시정지 · 각인소 · 히트스톱(HitFeel) 중이면 0.
 // 웨이브 클리어 · 판 끝을 이벤트로 알린다 (플레이 기록 PlayLog가 받음).
 public class RunManager : MonoBehaviour
 {
@@ -23,6 +23,8 @@ public class RunManager : MonoBehaviour
     [SerializeField] private PlayerController playerController; // 일시정지 동안 조작을 끈다
     [SerializeField] private PlayerConfig playerConfig;   // 웨이브 클리어 회복량
     [SerializeField] private HitFeel hitFeel;             // 히트스톱 중인지
+    [SerializeField] private ChipWallet chipWallet;       // 클리어 칩
+    [SerializeField] private UI_EngraveShop engraveShop;  // 웨이브 사이 각인소
 
     [Header("판 구성 (RunData_Normal = 웨이브 6개, RunData_Short = 테스트용 짧은 판)")]
     [SerializeField] private RunData runData;
@@ -42,6 +44,8 @@ public class RunManager : MonoBehaviour
     private bool isRunOver;           // 판이 끝났는지 (클리어 또는 쓰러짐)
     private float overElapsedTime;    // 판이 끝난 뒤 지난 시간
     private bool isPaused;            // 일시정지 중인지
+    private bool isBetweenWaves;      // 웨이브를 클리어하고 다음 웨이브 전 (클리어 글자 → 각인소)
+    private bool isShopOpened;        // 이번 웨이브 사이에 각인소를 열었는지
 
     // 화면에 보이는 웨이브 번호 (1부터) · 전체 웨이브 수. 왼쪽 위 UI_Wave가 읽는다
     public int WaveNumber => waveIndex + 1;
@@ -119,7 +123,14 @@ public class RunManager : MonoBehaviour
             return;
         }
 
-        // 5. 웨이브를 클리어하면 체력을 채우고 다음 웨이브로. 마지막 웨이브였으면 판 클리어
+        // 5. 웨이브 사이 (클리어 글자 → 각인소 → 다음 웨이브)
+        if (isBetweenWaves)
+        {
+            UpdateBetweenWaves();
+            return;
+        }
+
+        // 6. 웨이브를 클리어하면 체력 · 칩을 받고 각인소로. 마지막 웨이브였으면 판 클리어
         if (waveManager.IsWaveCleared)
         {
             OnWaveCleared?.Invoke(WaveNumber, waveElapsedTime);
@@ -129,15 +140,40 @@ public class RunManager : MonoBehaviour
                 return;
             }
 
+            int clearChips = runData.waves[waveIndex].clearChips;
             playerHealth.Heal(playerConfig.waveClearHeal);
-            resultText.SetText(string.Format(textData.waveClearedFormat, WaveNumber, playerConfig.waveClearHeal));
+            chipWallet.Add(clearChips);
+            resultText.SetText(string.Format(textData.waveClearedFormat, WaveNumber, playerConfig.waveClearHeal, clearChips));
             resultPanel.SetActive(true);
             bannerRemainTime = feedbackConfig.waveClearBannerTime;
 
-            waveIndex++;
-            waveElapsedTime = 0f;
-            waveManager.StartWave(runData.waves[waveIndex]);
+            isBetweenWaves = true;
+            isShopOpened = false;
         }
+    }
+
+    // 웨이브 사이: 클리어 글자가 꺼지면 각인소를 열고(조작 끔), 닫히면 다음 웨이브를 시작한다
+    private void UpdateBetweenWaves()
+    {
+        if (engraveShop.IsOpen)
+            return;
+
+        if (isShopOpened == false)
+        {
+            if (bannerRemainTime > 0f)
+                return;
+
+            engraveShop.Open();
+            isShopOpened = true;
+            playerController.enabled = false;
+            return;
+        }
+
+        isBetweenWaves = false;
+        playerController.enabled = true;
+        waveIndex++;
+        waveElapsedTime = 0f;
+        waveManager.StartWave(runData.waves[waveIndex]);
     }
 
     // 결과 글자를 띄우고 다시 시작을 기다린다. 둘째 줄은 도달한 웨이브와 걸린 시간 분:초 (예: 웨이브 3 · 4:05), 셋째 줄은 다시 시작 키
@@ -167,8 +203,8 @@ public class RunManager : MonoBehaviour
             isPaused = isPaused == false;
             pausePanel.SetActive(isPaused);
 
-            // 쓰러진 뒤에는 일시정지를 풀어도 조작을 켜지 않는다
-            playerController.enabled = isPaused == false && playerHealth.IsDead == false;
+            // 쓰러진 뒤 · 각인소 중에는 일시정지를 풀어도 조작을 켜지 않는다
+            playerController.enabled = isPaused == false && playerHealth.IsDead == false && engraveShop.IsOpen == false;
         }
 
         if (isPaused && keyboard.qKey.wasPressedThisFrame)
@@ -188,11 +224,11 @@ public class RunManager : MonoBehaviour
         }
     }
 
-    // 일시정지 중이거나 히트스톱 중이면 시간을 멈춘다
+    // 일시정지 · 각인소 · 히트스톱 중이면 시간을 멈춘다
     private void ApplyTimeScale()
     {
         float timeScale = 1f;
-        if (isPaused || hitFeel.IsStopping)
+        if (isPaused || engraveShop.IsOpen || hitFeel.IsStopping)
             timeScale = 0f;
 
         if (Time.timeScale != timeScale)

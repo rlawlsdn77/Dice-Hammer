@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3333fd24b81b094484e5f46e3b53ce1, type: 3}
+  m_Name: EconomyConfig
+  m_EditorClassIdentifier: DiceHammer::EconomyConfig
+  engravePrice: 40
+  shopSlotCount: 4
+  engravings:
+  - {fileID: 11400000, guid: 9d50b9696d1f04c4a9a6677abf491870, type: 2}
+  - {fileID: 11400000, guid: cd626528052a97540b0e6deccfdde1cb, type: 2}
+  - {fileID: 11400000, guid: 09648de60a018374dab09dbfc5b79eef, type: 2}
+  - {fileID: 11400000, guid: 1570391420e5d8e4d97926f0477e4eb3, type: 2}
+  - {fileID: 11400000, guid: cd4ac2cf954a3a44dbb98005efa69e80, type: 2}
+  - {fileID: 11400000, guid: 0dc4c04e29020da4da58da86698100a8, type: 2}
+  - {fileID: 11400000, guid: e5532a38e4232ee4fa2cd5bb105b416f, type: 2}
+  - {fileID: 11400000, guid: 61b08a53a69d3474aa1800c97876d505, type: 2}
+  - {fileID: 11400000, guid: a110669db972ce04591d80d9117ad27b, type: 2}
+  potionPrice: 20
+  potionHeal: 25

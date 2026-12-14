@@ -45,7 +45,9 @@ public class Enemy : MonoBehaviour, IBakeable
     private Vector3 knockbackVelocity;        // 넉백으로 밀려나는 속도 (m/s)
     private float knockbackRemainTime;        // 0보다 크면 넉백 중 (움직이지도 공격하지도 않음)
     private float wallHitDamage;              // 넉백 중 레일에 부딪히면 받을 피해 (② 벽꽝만, 0이면 없음)
+    private float enemyHitDamage;             // 넉백 중 다른 적과 부딪히면 두 적이 받을 피해 (각인 당구, 0이면 없음)
     protected bool isWallHit;                 // 이번 이동이 레일 같은 벽에 부딪혔는지 (OnControllerColliderHit)
+    private Enemy hitEnemy;                   // 이번 이동에 부딪힌 다른 적 (OnControllerColliderHit)
 
     private float stunRemainTime;             // 0보다 크면 기절 중 (움직이지도 공격하지도 않음)
     private float stunDamageBonus;            // 기절 동안 받는 피해 증가 (0.5 = +50%)
@@ -148,6 +150,7 @@ public class Enemy : MonoBehaviour, IBakeable
         markRing.SetActive(false);
         knockbackRemainTime = 0f;
         wallHitDamage = 0f;
+        enemyHitDamage = 0f;
         stunRemainTime = 0f;
         hitFlashRemainTime = 0f;
 
@@ -217,8 +220,9 @@ public class Enemy : MonoBehaviour, IBakeable
     }
 
     // 5 강타 · ② 벽꽝: direction 쪽으로 distance m 밀려난다 (레일 · 다른 적에 막힘). 하던 공격은 취소된다.
-    // wallDamage가 0보다 크면(벽꽝) 밀려나다 레일에 부딪힐 때 그 피해를 한 번 받고 멈춘다
-    public void Knockback(Vector3 direction, float distance, float wallDamage)
+    // wallDamage가 0보다 크면(벽꽝) 밀려나다 레일에 부딪힐 때 그 피해를 한 번 받고 멈춘다.
+    // otherEnemyDamage가 0보다 크면(각인 당구) 다른 적과 부딪혀도 두 적 모두 그 피해를 받고 멈춘다
+    public void Knockback(Vector3 direction, float distance, float wallDamage, float otherEnemyDamage)
     {
         if (IsDead || CanBeKnockedBack == false)
             return;
@@ -227,6 +231,7 @@ public class Enemy : MonoBehaviour, IBakeable
         knockbackVelocity = direction.normalized * (distance / enemyConfig.knockbackTime);
         knockbackRemainTime = enemyConfig.knockbackTime;
         wallHitDamage = wallDamage;
+        enemyHitDamage = otherEnemyDamage;
 
         CancelAttack();
     }
@@ -310,6 +315,7 @@ public class Enemy : MonoBehaviour, IBakeable
     {
         float moveTime = Mathf.Min(Time.deltaTime, knockbackRemainTime);
         isWallHit = false;
+        hitEnemy = null;
         characterController.Move(knockbackVelocity * moveTime);
         knockbackRemainTime -= Time.deltaTime;
 
@@ -320,6 +326,18 @@ public class Enemy : MonoBehaviour, IBakeable
             wallHitDamage = 0f;
             knockbackRemainTime = 0f;
             TakeDamage(HitInfo.Derived(damage));
+        }
+
+        // 각인 당구: 다른 적과 부딪히면 두 적 모두 피해를 한 번 받고 멈춘다
+        if (hitEnemy != null && enemyHitDamage > 0f && IsDead == false && hitEnemy.IsDead == false)
+        {
+            float damage = enemyHitDamage;
+            Enemy other = hitEnemy;
+            enemyHitDamage = 0f;
+            wallHitDamage = 0f;
+            knockbackRemainTime = 0f;
+            TakeDamage(HitInfo.Derived(damage));
+            other.TakeDamage(HitInfo.Derived(damage));
         }
     }
 
@@ -421,9 +439,12 @@ public class Enemy : MonoBehaviour, IBakeable
 
     // CharacterController.Move 중에 무언가에 부딪히면 불린다.
     // 다른 캐릭터(적 · 플레이어)가 아니고 옆에서 막는 면(바닥처럼 위를 보는 면은 뺌)이면 레일 같은 벽에 부딪힌 것
+    // 다른 적이면 그 적을 기억해 둔다 (각인 당구)
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
         bool isCharacter = hit.collider is CharacterController;
+        if (isCharacter && hit.collider.TryGetComponent(out Enemy other) && other != this)
+            hitEnemy = other;
         bool isSideFace = Mathf.Abs(hit.normal.y) < 0.5f;
         if (isCharacter == false && isSideFace)
             isWallHit = true;

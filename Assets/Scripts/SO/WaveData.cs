@@ -34,6 +34,7 @@ public class WaveData : ScriptableObject
 
     public WaveGroup[] groups;   // 묶음 (순서 = 나오는 순서)
     public float groupGap;       // 묶음 간격 (초). 직전 묶음이 나온 뒤 이 시간이 지나야 다음 묶음
+    public int clearChips;       // 클리어하면 들어오는 칩 (기획서 4-4)
 
     [Header("묶음 진행 규칙")]
     public int startWhenAliveAtMost = 3;   // 남은 적(예고 중 포함)이 이 수 이하일 때만 다음 묶음

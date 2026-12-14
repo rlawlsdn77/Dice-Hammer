@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3199dfdb9643b4748a336b5c206bb2f1, type: 3}
+  m_Name: EngravingData_5_Smash
+  m_EditorClassIdentifier: DiceHammer::EngravingData
+  displayName: "\uC1E0\uB9DD\uCE58"
+  targetName: "5 \uB109\uBC31"
+  color: {r: 0.9, g: 0.4, b: 0.65, a: 1}
+  description: "\uB109\uBC31 {0} \u2192 {1}m"
+  modifiers:
+  - stat: 4
+    op: 0
+    value: 5

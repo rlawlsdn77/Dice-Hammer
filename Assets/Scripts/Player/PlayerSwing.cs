@@ -12,6 +12,7 @@ public class PlayerSwing : MonoBehaviour
 
     // 면 6개의 수치 (FaceData_1_Mark ~ FaceData_6_Blast). 순서는 상관없고 pip으로 찾는다
     [SerializeField] private FaceData[] faceDatas;
+    [SerializeField] private PlayerEngravings engravings;   // 6 폭발 반지름 (각인 화약)
 
     // 해머의 Animator (Player/Body/Hammer, AC_Hammer). Swing 상태를 재생하면 해머를 휘두른다.
     // 클립 전체 길이는 재생할 때 스윙 전체 시간에 맞춘다. 단계 비율(젖힘 1/3 · 내려찍음 1/2)은 클립 키 그대로라 단계 시간을 따로 바꾸면 키도 옮긴다
@@ -194,7 +195,7 @@ public class PlayerSwing : MonoBehaviour
         if (isBlast)
         {
             center = transform.position + swingDirection * swingFace.blastOffset;
-            radius = swingFace.blastRadius;
+            radius = engravings.Get(EngravingStat.BlastRadius);
         }
 
         // 판정 원에 몸이 걸친 적 콜라이더를 먼저 모은다 (hitLayers만)

@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 // 플레이테스트 도구.
 // 1. 일시정지 중 1 · 2 키로 테스트 설정을 바꾼다: 1 = 화면 세로 (기본 ↔ altViewHeight), 2 = 스윙 쿨다운 (기본 ↔ altSwingCooldown).
 //    설정은 다시 시작해도 남고(게임을 끄면 기본으로), 일시정지 화면에 지금 값을 보여 준다.
-// 2. 개발 키 (에디터 · 개발 빌드에만): F1 웨이브 넘기기 · F2 무적 · F3 환호 가득 · F4 잭팟. 판 중에 한 번이라도 쓰면 플레이 기록에 남는다.
+// 2. 개발 키 (에디터 · 개발 빌드에만): F1 웨이브 넘기기 · F2 무적 · F3 환호 가득 · F4 잭팟 · F5 칩 +devChips. 판 중에 한 번이라도 쓰면 플레이 기록에 남는다.
 public class PlaytestTools : MonoBehaviour
 {
     // 다시 시작(씬을 다시 열기)해도 남는 테스트 설정
@@ -26,6 +26,7 @@ public class PlaytestTools : MonoBehaviour
     [SerializeField] private PlayerHealth playerHealth;
     [SerializeField] private CheerGauge cheerGauge;
     [SerializeField] private PlayerController playerController;
+    [SerializeField] private ChipWallet chipWallet;
 
     // 지금 테스트 설정 값. 플레이 기록이 읽는다
     public float ViewHeight => useAltViewHeight ? playtestConfig.altViewHeight : playerConfig.viewHeight;
@@ -111,6 +112,11 @@ public class PlaytestTools : MonoBehaviour
         if (keyboard.f4Key.wasPressedThisFrame)
         {
             playerSwing.ForceJackpotForTest(playerController.Facing);
+            HasUsedDevKeys = true;
+        }
+        if (keyboard.f5Key.wasPressedThisFrame)
+        {
+            chipWallet.Add(playtestConfig.devChips);
             HasUsedDevKeys = true;
         }
 #endif

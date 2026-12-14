@@ -46,6 +46,8 @@ public class FeedbackConfig : ScriptableObject
     public float damageNumberSpread = 0.3f;        // 한 적이 여러 번 맞아도 덜 겹치게 옆으로 흩는 폭 (m)
     public Color directDamageColor = Color.white;                    // 해머 직접 피해 (면 피해 · 2 연타)
     public Color derivedDamageColor = new Color(1f, 0.85f, 0.3f);    // 파생 피해 (3 번개 · 조합 효과 · 벽꽝)
+    public Color chipNumberColor = new Color(0.55f, 1f, 0.6f);      // 처치 칩 "+N"
+    public float chipNumberHeight = 0.5f;          // 칩 글자는 피해 숫자보다 이만큼 위에서 시작 (m)
     public float markedDamageScale = 1.3f;         // 1 표식으로 커진 피해는 글자를 이만큼 크게
 
     [Header("HUD 색")]
@@ -58,7 +60,7 @@ public class FeedbackConfig : ScriptableObject
 
     [Header("HUD 시간 (초)")]
     public float bannerTime = 1f;              // 가운데 아래 배너 (조합 · 잭팟 · 피버)
-    public float waveClearBannerTime = 2.5f;   // "웨이브 N 클리어!" (다음 웨이브 첫 묶음보다 먼저 꺼지게)
+    public float waveClearBannerTime = 2.5f;   // "웨이브 N 클리어!"를 보여 준 뒤 각인소를 연다
     public float restartInputDelay = 1f;       // 판이 끝난 뒤 이만큼 지나야 Enter로 다시 시작 (싸우던 손으로 바로 넘기지 않게)
 
     [Header("미리 만들어 둘 개수 (편집 중에 씬에 만들어 둠)")]

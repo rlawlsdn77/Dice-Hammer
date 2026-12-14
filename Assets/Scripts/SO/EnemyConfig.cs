@@ -8,6 +8,7 @@ public class EnemyConfig : ScriptableObject
 {
     public EnemyType type;
     public int poolCount = 30;   // 미리 만들어 둘 수 = 이 종류가 동시에 나올 수 있는 최대 수
+    public int chipReward;       // 처치하면 들어오는 칩 (기획서 4-6)
 
     public float maxHp;         // 최대 체력
     public float speed;         // 이동 속도 (m/s)

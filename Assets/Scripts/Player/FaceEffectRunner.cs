@@ -12,6 +12,7 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
     [SerializeField] private LayerMask enemyLayers;           // 3 번개가 옮겨 갈 적을 찾는 레이어 (Enemy)
     [SerializeField] private GameObject blastFlash;           // 6 폭발 범위를 보여 주는 바닥 원 (Player_Root/BlastFlash, 평소 꺼짐)
     [SerializeField] private PrebakedPool lightningLines;     // 미리 만든 3 번개 선 (Player_Root/LightningLines, Art/Prefab/LightningLine)
+    [SerializeField] private PlayerEngravings engravings;     // 각인을 받는 수치 (표식 시간 · 연타 수 · 번개 수 · 보호막 시간 · 넉백 · 폭발 반지름)
 
     private PlayerController playerController;
     private PlayerHealth playerHealth;
@@ -22,18 +23,20 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
     private List<Enemy> chainSources = new List<Enemy>();   // chainTargets 각각이 어느 맞은 적에서 옮겨 왔는지
     private float lightningRemainTime;    // 0보다 크면 번개 선을 보여 주는 중
 
-    // 2 연타 두 번째 타격
+    // 2 연타 다음 타격들
     private List<Enemy> comboTargets = new List<Enemy>();
     private float comboDamage;
-    private float comboRemainTime;        // 0보다 크면 두 번째 타격까지 남은 시간
+    private float comboInterval;
+    private int comboRemainHits;          // 남은 타격 수
+    private float comboRemainTime;        // 다음 타격까지 남은 시간
 
     private float blastFlashRemainTime;   // 0보다 크면 폭발 원을 보여 주는 중
 
-    // 편집 중: 번개 선을 한 번에 옮겨 갈 수 있는 최대 수만큼 만들어 둔다
+    // 편집 중: 번개 선을 한 번에 옮겨 갈 수 있는 최대 수만큼 만들어 둔다 (각인을 다 샀을 때 기준)
     public void Bake()
     {
 #if UNITY_EDITOR
-        int lineCount = 0;
+        int lineCount = Mathf.RoundToInt(engravings.GetMaxForBake(EngravingStat.ChainCount));
         foreach (FaceData face in faceDatas)
             lineCount = Mathf.Max(lineCount, face.chainCount);
         lightningLines.Bake(lineCount);
@@ -69,11 +72,11 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
         {
             case FaceType.Mark:
                 foreach (Enemy enemy in hitEnemies)
-                    enemy.Mark(face.markDuration, face.markDamageBonus);
+                    enemy.Mark(engravings.Get(EngravingStat.MarkDuration), face.markDamageBonus);
                 break;
 
             case FaceType.Combo:
-                // 첫 타격에 살아남은 적만 두 번째 타격 대상으로 둔다
+                // 첫 타격에 살아남은 적만 다음 타격 대상으로 둔다 (타격 수는 각인 잔매로 늘어남)
                 comboTargets.Clear();
                 foreach (Enemy enemy in hitEnemies)
                 {
@@ -81,7 +84,9 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
                         comboTargets.Add(enemy);
                 }
                 comboDamage = damage;
-                comboRemainTime = face.comboInterval;
+                comboInterval = face.comboInterval;
+                comboRemainHits = engravings.GetInt(EngravingStat.ComboHitCount) - 1;
+                comboRemainTime = comboInterval;
                 break;
 
             case FaceType.Lightning:
@@ -89,7 +94,7 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
                 break;
 
             case FaceType.Shield:
-                playerHealth.GiveBarrier(face.barrierDuration);
+                playerHealth.GiveBarrier(engravings.Get(EngravingStat.BarrierDuration));
                 break;
 
             case FaceType.Smash:
@@ -101,7 +106,7 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
                     if (pushDirection.magnitude < 0.01f)
                         pushDirection = swingDirection;
 
-                    enemy.Knockback(pushDirection, face.knockbackDistance, 0f);   // 넉백만으로는 벽 충돌 피해 없음
+                    enemy.Knockback(pushDirection, engravings.Get(EngravingStat.KnockbackDistance), 0f, 0f);   // 넉백만으로는 벽 충돌 피해 없음
                 }
                 break;
 
@@ -109,7 +114,7 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
                 // 판정한 원(정면 blastOffset m, 반지름 blastRadius m)을 바닥에 잠깐 보여 준다
                 Vector3 center = playerController.FootPosition + swingDirection * face.blastOffset;
                 center.y = center.y + feedbackConfig.effectCircleHeight;
-                float size = face.blastRadius * 2f;
+                float size = engravings.Get(EngravingStat.BlastRadius) * 2f;
                 blastFlash.transform.position = center;
                 blastFlash.transform.localScale = new Vector3(size, size, 1f);
                 blastFlash.SetActive(true);
@@ -118,10 +123,10 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
         }
     }
 
-    // 2 연타: 시간이 되면 두 번째 타격
+    // 2 연타: comboInterval초마다 다음 타격 (남은 타격 수만큼)
     private void UpdateCombo()
     {
-        if (comboRemainTime <= 0f)
+        if (comboRemainHits <= 0)
             return;
 
         comboRemainTime -= Time.deltaTime;
@@ -130,6 +135,9 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
 
         foreach (Enemy enemy in comboTargets)
             enemy.TakeDamage(HitInfo.Direct(comboDamage, (int)FaceType.Combo));
+
+        comboRemainHits--;
+        comboRemainTime = comboInterval;
     }
 
     // 6 폭발: 시간이 되면 범위 원을 끈다
@@ -162,7 +170,8 @@ public class FaceEffectRunner : MonoBehaviour, IBakeable
         chainSources.Clear();
 
         // 한 명씩 고른다: 아직 안 고른 적 중 맞은 적 누구에게든 가장 가까운 적
-        for (int n = 0; n < face.chainCount; n++)
+        int chainCount = engravings.GetInt(EngravingStat.ChainCount);
+        for (int n = 0; n < chainCount; n++)
         {
             Enemy closestEnemy = null;
             Enemy closestSource = null;

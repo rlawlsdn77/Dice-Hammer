@@ -14,7 +14,7 @@ public class FaceData : ScriptableObject
 
     [Header("표시 (발밑 십자 칸 · 면 효과 표)")]
     public string displayName;              // 면 효과 이름 (면 효과 표 · 조작 안내와 같은 이름)
-    [Tooltip("면 효과 표의 짧은 설명. {0} · {1}에 효과 수치가 들어간다 — 1 표식: {0} 피해 증가 %, {1} 시간 / 3 번개: {0} 옮겨 가는 수 / 4 방패: {0} 시간 / 5 강타: {0} 거리 / 6 폭발: {0} 반지름")]
+    [Tooltip("면 효과 표의 짧은 설명. {0} · {1}에 효과 수치가 들어간다 — 1 표식: {0} 피해 증가 %, {1} 시간 / 2 연타: {0} 타격 수 / 3 번개: {0} 옮겨 가는 수 / 4 방패: {0} 시간 / 5 강타: {0} 거리 / 6 폭발: {0} 반지름")]
     public string description;
     public Color faceColor = Color.white;   // 칸 색. 바닥 초록 · 금색 칸과 헷갈리지 않게 초록 · 노랑은 안 쓴다
     public Sprite faceIcon;                 // 숫자 아래 작은 흰 아이콘 (Art/Icon)
@@ -24,7 +24,8 @@ public class FaceData : ScriptableObject
     public float markDamageBonus;   // 표식이 붙은 적이 받는 피해 증가 (0.2 = +20%)
 
     [Header("2 연타")]
-    public float comboInterval;     // 두 번째 타격까지 (초). 두 번째도 damage만큼
+    public int comboHitCount = 2;   // 타격 수 (첫 타격 포함). 첫 타격 뒤 comboInterval초마다 한 번씩 더
+    public float comboInterval;     // 다음 타격까지 (초). 매번 damage만큼
 
     [Header("3 번개")]
     public int chainCount;          // 옮겨 가는 적 수

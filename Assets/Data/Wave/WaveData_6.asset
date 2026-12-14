@@ -26,6 +26,7 @@ MonoBehaviour:
     - type: 0
       count: 9
   groupGap: 22
+  clearChips: 20
   startWhenAliveAtMost: 3
   emptyWait: 3
   spawnStagger: 0.4

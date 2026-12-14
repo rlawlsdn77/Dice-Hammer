@@ -12,6 +12,7 @@ public class PairEffectRunner : MonoBehaviour, IBakeable
     [SerializeField] private LayerMask enemyLayers;     // 폭발 · 감전에 맞을 적을 찾는 레이어 (Enemy)
     [SerializeField] private PrebakedPool circles;      // 미리 만든 범위 바닥 원 (Player_Root/EffectCircles, Art/Prefab/EffectCircle)
     [SerializeField] private UI_Banner banner;          // "SEVEN BREAK!" · "JACKPOT!" 글자
+    [SerializeField] private PlayerEngravings engravings;   // 각인 도화선 (연쇄 폭발 피해) · 당구 (벽꽝 적끼리 충돌) · 고압선 (감전 피해)
 
     private PlayerController playerController;   // 발 위치
     private PlayerHealth playerHealth;           // 감전 보호막
@@ -62,9 +63,14 @@ public class PairEffectRunner : MonoBehaviour, IBakeable
         }
         else if (effect == PairEffectType.WallSlam)
         {
-            // 맞은 적 전부를 휘두른 방향으로 민다 (5 강타의 넉백을 덮어씀). 레일에 부딪히면 Enemy가 피해를 받는다
+            // 맞은 적 전부를 휘두른 방향으로 민다 (5 강타의 넉백을 덮어씀). 레일에 부딪히면 Enemy가 피해를 받는다.
+            // 각인 당구가 있으면 다른 적과 부딪혀도 두 적 모두 충돌 피해 × billiardDamageRatio
+            float enemyHitDamage = 0f;
+            if (engravings.Get(EngravingStat.WallSlamEnemyCollision) > 0f)
+                enemyHitDamage = data.wallSlamDamage * data.billiardDamageRatio;
+
             foreach (Enemy enemy in hitEnemies)
-                enemy.Knockback(swingDirection, data.wallSlamDistance, data.wallSlamDamage);
+                enemy.Knockback(swingDirection, data.wallSlamDistance, data.wallSlamDamage, enemyHitDamage);
         }
         else if (effect == PairEffectType.ShockBarrier)
         {
@@ -88,7 +94,7 @@ public class PairEffectRunner : MonoBehaviour, IBakeable
         }
 
         foreach (Enemy enemy in blastTargets)
-            enemy.TakeDamage(HitInfo.Derived(data.chainBlastDamage));
+            enemy.TakeDamage(HitInfo.Derived(engravings.Get(EngravingStat.ChainBlastDamage)));
     }
 
     // ③ 감전 보호막: 보호막 1겹(있으면 덮어씀) + 플레이어 주변 적에게 한 번 피해
@@ -100,7 +106,7 @@ public class PairEffectRunner : MonoBehaviour, IBakeable
         blastTargets.Clear();
         CollectEnemies(transform.position, data.shockRadius, blastTargets);
         foreach (Enemy enemy in blastTargets)
-            enemy.TakeDamage(HitInfo.Derived(data.shockDamage));
+            enemy.TakeDamage(HitInfo.Derived(engravings.Get(EngravingStat.ShockDamage)));
     }
 
     // center 둘레 radius m 안에 몸이 걸친 살아 있는 적을 targets에 더한다 (이미 있는 적은 빼고)

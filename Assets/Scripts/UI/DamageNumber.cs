@@ -19,14 +19,15 @@ public class DamageNumber : MonoBehaviour
         text = GetComponent<TMP_Text>();
     }
 
-    public void Play(UI_DamageNumbers newOwner, Vector3 position, int damage, Color color, float scale)
+    // format = 숫자 자리 {0}가 있는 글자 (피해 "{0}", 칩 "+{0}")
+    public void Play(UI_DamageNumbers newOwner, Vector3 position, string format, int value, Color color, float scale)
     {
         owner = newOwner;
         startPosition = position;
         elapsedTime = 0f;
 
         gameObject.SetActive(true);   // 꺼져 있던 동안 Awake가 안 불렸을 수 있어서 먼저 켠다
-        text.SetText("{0}", damage);
+        text.SetText(format, value);
         text.color = color;
         rectTransform.localScale = new Vector3(scale, scale, 1f);
         Follow();

@@ -17,19 +17,38 @@ MonoBehaviour:
   runSummaryFormat: "<size=50%>\uC6E8\uC774\uBE0C {0} \xB7 {1}:{2:00}</size>"
   restartHint: "<size=40%><color=#A6A6B3>Enter  \uB2E4\uC2DC \uC2DC\uC791</color></size>"
   waveClearedFormat: "\uC6E8\uC774\uBE0C {0} \uD074\uB9AC\uC5B4!\n<size=50%>\uCCB4\uB825
-    +{1}</size>"
+    +{1} \xB7 \uCE69 +{2}</size>"
   waveFormat: "\uC6E8\uC774\uBE0C {0} / {1}"
   remainFormat: "\uB0A8\uC740 \uC801 {0}"
   beforeFirstWave: "\uC870\uC791 \uC5F0\uC2B5 \uC911"
   barrierSuffix: "   + \uBCF4\uD638\uB9C9"
   jackpotLockFormat: "\uC7AD\uD31F!  \uC815\uC0B0 \uC911 {0}\uCD08"
+  chipsFormat: "\uCE69  <color=#FFCC33><b>{0}</b></color>"
+  chipNumberFormat: +{0}
+  shopTitle: "\uAC01\uC778\uC18C"
+  shopInfoFormat: <b>{0}</b>   <color=#C8C8D2><size=80%>{1}</size></color>
+  shopPriceFormat: "{0} \uCE69"
+  shopPriceShortFormat: "<color=#FF7070>{0} \uCE69</color>"
+  shopBought: "\uC0B0 \uAC83"
+  shopHealthFull: "\uCCB4\uB825 \uAC00\uB4DD"
+  shopPotionTarget: "\uD68C\uBCF5"
+  shopPotionName: "\uD68C\uBCF5\uC57D"
+  shopPotionDescription: "\uCCB4\uB825 +{0} \xB7 \uBC29\uBB38\uB2F9 1\uBC88"
+  shopOwnedFormat: "\uAC00\uC9C4 \uAC01\uC778   <color=#FFCC33>{0}</color>"
+  shopOwnedSeparator: " \xB7 "
+  shopOwnedNone: "\uAC00\uC9C4 \uAC01\uC778   <color=#A6A6B3>\uC5C6\uC74C</color>"
+  shopHint: "<color=#FFCC33><b>1 ~ 5</b></color>  \uC0AC\uAE30      <color=#FFCC33><b>Enter</b></color> 
+    \uB2E4\uC74C \uC6E8\uC774\uBE0C"
+  shopNext: "\uB2E4\uC74C \uC6E8\uC774\uBE0C"
   pairBreakBannerFormat: SEVEN BREAK!  <size=70%>{0}</size>
   jackpotBanner: "JACKPOT!  <size=70%>\uC9DD \uC0C8\uB85C \uBF51\uAE30</size>"
   feverBanner: "FEVER!  <size=70%>\uBE60\uB978 \uC2A4\uC719 \xB7 \uAC15\uD55C \uD574\uBA38</size>"
   faceGuideRowFormat: <b>{0}</b><pos=92><color=#A6A6B3><size=20>{1}</size></color>
+  engravedValueFormat: <color=#FFCC33><b>{0}</b></color>
   playtestSettingsFormat: "<color=#FFCC33><b>1</b></color>   \uD654\uBA74 \uC138\uB85C 
     {0}m\n<color=#FFCC33><b>2</b></color>   \uC2A4\uC719 \uCFE8\uB2E4\uC6B4  {1:0.0}\uCD08"
   devKeysFormat: "<size=80%><color=#A6A6B3>F1 \uC6E8\uC774\uBE0C \uB118\uAE30\uAE30
-    \xB7 F2 \uBB34\uC801 {0} \xB7 F3 \uD658\uD638 \uAC00\uB4DD \xB7 F4 \uC7AD\uD31F</color></size>"
+    \xB7 F2 \uBB34\uC801 {0} \xB7 F3 \uD658\uD638 \uAC00\uB4DD \xB7 F4 \uC7AD\uD31F
+    \xB7 F5 \uCE69 +100</color></size>"
   devOn: "\uCF1C\uC9D0"
   devOff: "\uAEBC\uC9D0"

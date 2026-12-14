@@ -16,6 +16,7 @@ public class PairEffectData : ScriptableObject
     [Header("② 벽꽝: 맞은 적 전부를 휘두른 방향으로 밀고, 레일에 부딪히면 피해")]
     public float wallSlamDistance;        // m (5 강타의 넉백 대신)
     public float wallSlamDamage;          // 레일에 부딪혔을 때
+    public float billiardDamageRatio = 0.5f;   // 각인 당구: 밀린 적이 다른 적과 부딪히면 두 적 모두 wallSlamDamage × 이 비율
 
     [Header("③ 감전 보호막: 보호막 1겹 + 플레이어 주변 적에게 한 번 피해")]
     public float shockBarrierDuration;    // 초 (4 방패와 같은 보호막, 있으면 덮어씀)
