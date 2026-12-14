@@ -117,6 +117,24 @@ public class WaveManager : MonoBehaviour, IBakeable
         }
     }
 
+    // 테스트용 (개발 키 F1): 이번 웨이브를 바로 끝낸다. 나와 있는 적 · 예고 중인 적 · 남은 묶음을 모두 없앤다 (다음 프레임에 클리어)
+    public void SkipWaveForTest()
+    {
+        if (wave == null)
+            return;
+
+        enemyPool.ReturnAllForTest();
+        foreach (PendingSpawn pending in pendingSpawns)
+        {
+            if (pending.marker != null)
+                pending.marker.SetActive(false);
+        }
+        pendingSpawns.Clear();
+        groupRemainCount = 0;
+        nextGroupIndex = wave.groupSizes.Length;
+        spawnedCount = wave.TotalEnemyCount;
+    }
+
     // 지금 묶음의 남은 적을 spawnStagger 간격으로 한 마리씩 예고하고, 다 했으면 다음 묶음을 시작할지 본다
     private void UpdateGroup()
     {

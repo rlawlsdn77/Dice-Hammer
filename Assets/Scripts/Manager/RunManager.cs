@@ -1,13 +1,18 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+
+// 판이 끝난 까닭
+public enum RunResult { Clear, Dead, Quit }
 
 // 판 흐름 (프로토타입 최소). 웨이브를 차례로 진행하고(WaveManager), 웨이브를 클리어할 때마다 체력을 조금 채운다.
 // 마지막 웨이브를 클리어하면 클리어, 플레이어가 쓰러지면 실패. 어느 쪽이든 램프 아래에 결과를 띄우고, Enter를 누르면 씬을 처음부터 다시 연다.
 // 각인소 · 보스는 아직 없어서 웨이브 사이에는 같은 자리에 "웨이브 N 클리어!"를 잠깐 띄우고 바로 다음 웨이브를 시작한다.
 // Esc = 일시정지 (시간 · 조작 멈춤), 일시정지 중 Q = 게임 끄기. 웨이브 구성은 RunData, 글자는 TextData.
 // 시간 멈춤(Time.timeScale)은 여기서만 바꾼다: 일시정지 중이거나 히트스톱(HitFeel) 중이면 0.
+// 웨이브 클리어 · 판 끝을 이벤트로 알린다 (플레이 기록 PlayLog가 받음).
 public class RunManager : MonoBehaviour
 {
     [SerializeField] private TextData textData;
@@ -31,7 +36,8 @@ public class RunManager : MonoBehaviour
 
     private bool isWaveStarted;       // 첫 웨이브를 시작했는지
     private int waveIndex;            // 지금 웨이브 (0부터)
-    private float runElapsedTime;     // 판 시작 뒤 지난 시간
+    private float runElapsedTime;     // 판 시작 뒤 지난 시간 (첫 웨이브부터)
+    private float waveElapsedTime;    // 지금 웨이브 시작 뒤 지난 시간
     private float bannerRemainTime;   // 0보다 크면 "웨이브 N 클리어!"를 띄우는 중
     private bool isRunOver;           // 판이 끝났는지 (클리어 또는 쓰러짐)
     private float overElapsedTime;    // 판이 끝난 뒤 지난 시간
@@ -43,6 +49,17 @@ public class RunManager : MonoBehaviour
 
     // Esc 일시정지 중인지. 히트스톱(HitFeel) · 조작 안내가 보고 일시정지 중에는 멈추지 않거나 넘기지 않는다
     public bool IsPaused => isPaused;
+
+    // 판 이름 · 걸린 시간 · 도달한 웨이브 (첫 웨이브 전이면 0). 플레이 기록이 읽는다
+    public string RunName => runData.displayName;
+    public float RunElapsedTime => runElapsedTime;
+    public int ReachedWave => isWaveStarted ? WaveNumber : 0;
+
+    // 웨이브를 클리어할 때마다 (웨이브 번호, 걸린 시간 초). 마지막 웨이브도 포함
+    public event Action<int, float> OnWaveCleared;
+
+    // 판이 끝날 때 한 번 (클리어 · 쓰러짐 · Q로 끔)
+    public event Action<RunResult> OnRunEnded;
 
     private void Start()
     {
@@ -85,6 +102,7 @@ public class RunManager : MonoBehaviour
         }
 
         runElapsedTime += Time.deltaTime;
+        waveElapsedTime += Time.deltaTime;
 
         // 3. "웨이브 N 클리어!"는 잠깐만 보여 준다
         if (bannerRemainTime > 0f)
@@ -97,16 +115,17 @@ public class RunManager : MonoBehaviour
         // 4. 쓰러지면 실패. 마지막 적과 같은 때 쓰러져도 실패로 친다
         if (playerHealth.IsDead)
         {
-            EndRun(textData.runFailed);
+            EndRun(textData.runFailed, RunResult.Dead);
             return;
         }
 
         // 5. 웨이브를 클리어하면 체력을 채우고 다음 웨이브로. 마지막 웨이브였으면 판 클리어
         if (waveManager.IsWaveCleared)
         {
+            OnWaveCleared?.Invoke(WaveNumber, waveElapsedTime);
             if (waveIndex == runData.waves.Length - 1)
             {
-                EndRun(textData.runCleared);
+                EndRun(textData.runCleared, RunResult.Clear);
                 return;
             }
 
@@ -116,14 +135,16 @@ public class RunManager : MonoBehaviour
             bannerRemainTime = feedbackConfig.waveClearBannerTime;
 
             waveIndex++;
+            waveElapsedTime = 0f;
             waveManager.StartWave(runData.waves[waveIndex]);
         }
     }
 
     // 결과 글자를 띄우고 다시 시작을 기다린다. 둘째 줄은 도달한 웨이브와 걸린 시간 분:초 (예: 웨이브 3 · 4:05), 셋째 줄은 다시 시작 키
-    private void EndRun(string result)
+    private void EndRun(string result, RunResult runResult)
     {
         isRunOver = true;
+        OnRunEnded?.Invoke(runResult);
         bannerRemainTime = 0f;   // 웨이브 클리어 글자 타이머가 결과 글자를 끄지 않게
 
         int minutes = (int)(runElapsedTime / 60f);
@@ -152,6 +173,13 @@ public class RunManager : MonoBehaviour
 
         if (isPaused && keyboard.qKey.wasPressedThisFrame)
         {
+            // 판 중간에 끄면 그것도 판 끝으로 알린다 (이미 끝난 판은 알렸으므로 빼고)
+            if (isRunOver == false)
+            {
+                isRunOver = true;
+                OnRunEnded?.Invoke(RunResult.Quit);
+            }
+
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;   // 에디터에서는 플레이 모드를 끈다
 #else

@@ -43,6 +43,9 @@ public class PlayerController : MonoBehaviour
     // 바라보는 방향 = 마지막 이동 방향 (휘두르는 방향, 공격 범위 부채꼴 방향). 월드 기준, 길이 1
     public Vector3 Facing { get; private set; }
 
+    // 대시를 시작할 때마다 알림. 플레이 기록(PlayLog)이 받는다
+    public event System.Action OnDashed;
+
     // 발 위치 (CharacterController 바닥 가운데). 플레이어 피벗은 몸 가운데라서 따로 구한다
     public Vector3 FootPosition
     {
@@ -97,6 +100,7 @@ public class PlayerController : MonoBehaviour
             dashDirection = Facing;
             dashElapsedTime = 0f;
             characterController.excludeLayers = dashPassLayers;   // 대시 동안 적과 부딪히지 않음
+            OnDashed?.Invoke();
             return;   // 이번 프레임은 시작만, 다음 프레임부터 움직인다
         }
 

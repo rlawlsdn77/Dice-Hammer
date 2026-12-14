@@ -36,4 +36,12 @@ public class TextData : ScriptableObject
     [Header("오른쪽 위 면 효과 표")]
     [Tooltip("{0} 면 이름 · {1} 설명")]
     public string faceGuideRowFormat = "<b>{0}</b><pos=92><color=#A6A6B3><size=20>{1}</size></color>";
+
+    [Header("일시정지 화면 테스트 설정 (PlaytestTools)")]
+    [Tooltip("{0} 화면 세로 (m) · {1} 스윙 쿨다운 (초)")]
+    public string playtestSettingsFormat = "<color=#FFCC33><b>1</b></color>   화면 세로  {0}m\n<color=#FFCC33><b>2</b></color>   스윙 쿨다운  {1:0.0}초";
+    [Tooltip("에디터 · 개발 빌드에만 보임. {0} 무적 켜짐 · 꺼짐")]
+    public string devKeysFormat = "<size=80%><color=#A6A6B3>F1 웨이브 넘기기 · F2 무적 {0} · F3 환호 가득 · F4 잭팟</color></size>";
+    public string devOn = "켜짐";
+    public string devOff = "꺼짐";
 }

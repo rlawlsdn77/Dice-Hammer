@@ -35,6 +35,12 @@ public class PlayerHealth : MonoBehaviour, IBakeable
     // 체력이나 보호막이 바뀔 때마다 알림. 체력 표시 UI가 받아서 다시 그린다
     public event Action OnHealthChanged;
 
+    // 체력이 깎일 때마다 깎인 양을 알림 (보호막 · 무적으로 막은 공격은 빼고). 플레이 기록(PlayLog)이 받는다
+    public event Action<float> OnHurt;
+
+    // 테스트용 무적 (개발 키 F2). 켜 두면 적 공격을 전부 무시한다
+    public bool IsInvincibleForTest { get; set; }
+
     // 편집 중: 깜빡일 렌더러를 모아 둔다 (켜진 렌더러만)
     public void Bake()
     {
@@ -126,6 +132,9 @@ public class PlayerHealth : MonoBehaviour, IBakeable
         if (IsDead)
             return;
 
+        if (IsInvincibleForTest)
+            return;
+
         bool isHurtInvincible = hurtElapsedTime < playerConfig.hurtInvincibleTime;
         bool isBarrierBreakInvincible = barrierBreakElapsedTime < playerConfig.barrierBreakInvincibleTime;
         if (isHurtInvincible || isBarrierBreakInvincible || playerController.IsDashInvincible)
@@ -140,9 +149,11 @@ public class PlayerHealth : MonoBehaviour, IBakeable
             return;
         }
 
-        Health = Mathf.Max(0f, Health - damage);
+        float hurtAmount = Mathf.Min(Health, damage);
+        Health = Health - hurtAmount;
         hurtElapsedTime = 0f;
         OnHealthChanged?.Invoke();
+        OnHurt?.Invoke(hurtAmount);
         hitFeel.HitStop(HitFeelLevel.Hurt);
 
         // 쓰러지면 조작을 끈다 (이동 · 대시 · 스윙 모두 PlayerController가 돌린다)

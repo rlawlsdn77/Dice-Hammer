@@ -56,6 +56,13 @@ public class EnemyPool : MonoBehaviour, IBakeable
         return enemy;
     }
 
+    // 테스트용 (개발 키 F1): 나와 있는 적을 전부 조용히 돌려놓는다 (처치 · 환호 · 피해 숫자 없음)
+    public void ReturnAllForTest()
+    {
+        for (int i = activeEnemies.Count - 1; i >= 0; i--)
+            Return(activeEnemies[i]);
+    }
+
     // 다 쓴 적(죽은 적)을 끄고 대기 줄로 돌려놓는다
     public void Return(Enemy enemy)
     {

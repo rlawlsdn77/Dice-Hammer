@@ -113,15 +113,28 @@ public class PairTracker
         isLampOn[slot] = true;
         OnChanged?.Invoke();
 
-        // 램프 3개가 다 켜지면 잭팟: 램프를 끄고, 잠그고, 짝을 새로 뽑는다 (잠금 동안 새 짝을 읽을 수 있게)
+        // 램프 3개가 다 켜지면 잭팟
         if (isLampOn[0] && isLampOn[1] && isLampOn[2])
         {
             isJackpot = true;
-            TurnOffAllLamps();
-            LockRemainTime = config.jackpotLockTime;
-            RollPairs();
+            StartJackpot();
         }
         return slot;
+    }
+
+    // 테스트용 (개발 키 F4): 램프가 다 켜진 것처럼 바로 잭팟을 낸다. 효과를 낼 칸 번호(무작위)를 돌려준다
+    public int ForceJackpotForTest()
+    {
+        StartJackpot();
+        return Random.Range(0, pairs.Length);
+    }
+
+    // 잭팟: 램프를 끄고, 잠그고, 짝을 새로 뽑는다 (잠금 동안 새 짝을 읽을 수 있게)
+    private void StartJackpot()
+    {
+        TurnOffAllLamps();
+        LockRemainTime = config.jackpotLockTime;
+        RollPairs();
     }
 
     // 금색 칸: 지금 치면 조합이 완성되는 칸. 십자 네 칸(Dice.Directions 순서)을 isGold에 채운다.

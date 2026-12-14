@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd034e626072aca4d927915289ef4b25, type: 3}
+  m_Name: RunData_Short
+  m_EditorClassIdentifier: DiceHammer::RunData
+  displayName: Short
+  waves:
+  - {fileID: 11400000, guid: ba22de83764e8e8409639b93a7b34623, type: 2}
+  - {fileID: 11400000, guid: e24d3b47ded8c6c40ab7b7eb1cd2729a, type: 2}
+  - {fileID: 11400000, guid: c724041add4e34b4c94ff52d4cbe5197, type: 2}

@@ -33,6 +33,11 @@ public class PlayerSwing : MonoBehaviour
     private FaceData swingFace;       // 이번 스윙으로 친 면의 수치
     private bool isWaitingForHitEnd;  // 판정이 끝나면 피해 · 조합 판정을 해야 하는지
     private List<Enemy> hitEnemies = new List<Enemy>();   // 이번 스윙에 맞은 적 (한 적은 한 번만)
+    private List<Enemy> testHitEnemies = new List<Enemy>();   // 개발 키 F4 잭팟에 맞을 적 (스윙 중이어도 안 섞이게 따로)
+    private float swingCooldown;      // 평소 스윙 쿨다운 (기본 SwingConfig, 테스트 설정으로 바뀔 수 있음)
+
+    // 조합이 터질 때마다 잭팟인지와 함께 알림. 플레이 기록(PlayLog)이 받는다
+    public event System.Action<bool> OnPairBreak;
 
     // 스윙 시작 뒤 스윙 전체 시간이 안 지났으면 스윙 중 (PlayerController가 이동을 느리게 · 방향을 고정)
     public bool IsSwinging => swingElapsedTime < swingConfig.SwingDuration;
@@ -44,7 +49,7 @@ public class PlayerSwing : MonoBehaviour
         {
             if (cheerGauge.IsFever)
                 return swingElapsedTime >= cheerConfig.feverSwingCooldown;
-            return swingElapsedTime >= swingConfig.swingCooldown;
+            return swingElapsedTime >= swingCooldown;
         }
     }
 
@@ -56,7 +61,31 @@ public class PlayerSwing : MonoBehaviour
         cheerGauge = GetComponent<CheerGauge>();
 
         // 처음에는 바로 휘두를 수 있게 쿨다운이 다 지난 것으로 시작
-        swingElapsedTime = swingConfig.swingCooldown;
+        swingCooldown = swingConfig.swingCooldown;
+        swingElapsedTime = swingCooldown;
+    }
+
+    // 평소 스윙 쿨다운을 바꾼다 (일시정지 화면 테스트 설정, PlaytestTools가 부름). 피버 중 쿨다운은 그대로
+    public void SetSwingCooldown(float cooldown)
+    {
+        swingCooldown = cooldown;
+    }
+
+    // 테스트용 (개발 키 F4): 바로 잭팟. 지금 조준 방향 부채꼴 안의 적에게 잭팟 칸 효과를 내고 환호 · 히트스톱도 진짜와 같게
+    public void ForceJackpotForTest(Vector3 facing)
+    {
+        Vector3 direction = GetAimDirection(facing);
+        testHitEnemies.Clear();
+        int count = Physics.OverlapSphereNonAlloc(transform.position, swingConfig.hitRange, overlapBuffer, hitLayers);
+        for (int i = 0; i < count; i++)
+        {
+            if (overlapBuffer[i].TryGetComponent(out Enemy enemy) && enemy.IsDead == false && IsInFan(enemy, direction))
+                testHitEnemies.Add(enemy);
+        }
+
+        int slot = playerDice.PairTracker.ForceJackpotForTest();
+        BreakPair(slot, true, testHitEnemies, direction);
+        hitFeel.HitStop(HitFeelLevel.Jackpot);
     }
 
     // 스윙 진행 (판정 · 피해 · 조합). PlayerController.UpdateSwing이 매 프레임 부른다
@@ -229,10 +258,7 @@ public class PlayerSwing : MonoBehaviour
 
         // 3. 조합 효과 · 환호 (조합이 터졌을 때만, 면 효과 다음). 효과는 램프 칸에 고정이라 잭팟으로 짝이 바뀌어도 같다
         if (slot >= 0)
-        {
-            pairEffectRunner.Run(playerDice.PairTracker.GetPair(slot).effect, hitEnemies, swingDirection, isJackpot);
-            cheerGauge.AddPairBreak(isJackpot);
-        }
+            BreakPair(slot, isJackpot, hitEnemies, swingDirection);
 
         // 4. 히트스톱: 잭팟 > 조합 > 일반 타격 중 가장 큰 것 하나만 (헛스윙은 없음)
         if (isJackpot)
@@ -241,5 +267,13 @@ public class PlayerSwing : MonoBehaviour
             hitFeel.HitStop(HitFeelLevel.PairBreak);
         else if (isHit)
             hitFeel.HitStop(HitFeelLevel.Normal);
+    }
+
+    // slot 칸의 조합 효과를 내고 환호를 올린다. 효과는 램프 칸에 고정이라 잭팟으로 짝이 바뀌어도 같다
+    private void BreakPair(int slot, bool isJackpot, List<Enemy> enemies, Vector3 direction)
+    {
+        pairEffectRunner.Run(playerDice.PairTracker.GetPair(slot).effect, enemies, direction, isJackpot);
+        cheerGauge.AddPairBreak(isJackpot);
+        OnPairBreak?.Invoke(isJackpot);
     }
 }

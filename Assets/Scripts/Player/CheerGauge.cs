@@ -14,6 +14,9 @@ public class CheerGauge : MonoBehaviour
 
     public bool IsFever => feverRemainTime > 0f;
 
+    // 피버 타임이 시작될 때마다 알림. 플레이 기록(PlayLog)이 받는다
+    public event System.Action OnFeverStarted;
+
     // 바 길이 (0~1): 평소에는 찬 비율, 피버 중에는 남은 피버 시간 비율
     public float GaugeRatio
     {
@@ -73,5 +76,12 @@ public class CheerGauge : MonoBehaviour
         feverRemainTime = cheerConfig.feverDuration;
         feverRing.SetActive(true);
         banner.ShowFever();
+        OnFeverStarted?.Invoke();
+    }
+
+    // 테스트용 (개발 키 F3): 게이지를 가득 채운다. 다음 Update에 피버가 시작된다
+    public void FillForTest()
+    {
+        AddCheer(cheerConfig.maxCheer);
     }
 }

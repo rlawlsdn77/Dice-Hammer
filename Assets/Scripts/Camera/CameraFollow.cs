@@ -8,6 +8,8 @@ public class CameraFollow : MonoBehaviour, IBakeable
     [SerializeField] private PlayerConfig playerConfig;   // 내려다보는 각 · 화면 세로 · 데드존 · 거리
     [SerializeField] private Transform target;            // 따라갈 대상 (Player)
 
+    private Camera cam;
+
     // 카메라가 바라보는 점 (화면 가운데). 데드존 상자의 가운데이기도 함
     private Vector3 focusPoint;
 
@@ -18,6 +20,17 @@ public class CameraFollow : MonoBehaviour, IBakeable
         BakeUtility.SetOrthographicSize(GetComponent<Camera>(), playerConfig.viewHeight * 0.5f);
         BakeUtility.SetRotation(transform, Quaternion.Euler(playerConfig.cameraPitch, 0f, 0f));
 #endif
+    }
+
+    // 화면 세로(m)를 바꾼다 (일시정지 화면 테스트 설정, PlaytestTools가 부름). 기본값은 편집 중에 넣어 둔 PlayerConfig.viewHeight
+    public void SetViewHeight(float viewHeight)
+    {
+        cam.orthographicSize = viewHeight * 0.5f;
+    }
+
+    private void Awake()
+    {
+        cam = GetComponent<Camera>();
     }
 
     private void Start()
