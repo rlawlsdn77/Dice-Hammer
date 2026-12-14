@@ -95,6 +95,12 @@ public class CrossNetView : MonoBehaviour
             goldFrames[i].enabled = isGold[i] && isBlinkOn;
     }
 
+    // 면 숫자(1 ~ 6)의 색. 면 효과 표(UI_FaceGuide)도 같은 색을 쓴다
+    public Color GetFaceColor(int pip)
+    {
+        return faceColors[pip - 1];
+    }
+
     // Inspector 값(면 색 등)을 바꾸면 바로 다시 그린다
     private void OnValidate()
     {

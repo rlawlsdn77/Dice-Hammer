@@ -62,6 +62,10 @@ public class TutorialManager : MonoBehaviour
         if (step == TutorialStep.Off)
             return;
 
+        // 일시정지 중(RunManager가 시간을 멈춤)에는 Enter를 눌러도 안내를 넘기지 않는다
+        if (Time.timeScale == 0f)
+            return;
+
         // 1. Enter를 누르면 안내를 바로 끝낸다 (첫 웨이브 전이면 웨이브가 바로 시작됨)
         if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
         {
@@ -142,7 +146,7 @@ public class TutorialManager : MonoBehaviour
         {
             case TutorialStep.Move:
                 titleText.SetText("1 / 5   이동");
-                bodyText.SetText("<b>WASD</b>로 움직이세요.\n마지막으로 움직인 방향으로 해머를 휘두릅니다. 바닥의 노란 부채꼴이 공격 범위입니다.");
+                bodyText.SetText("<b>WASD</b>로 움직이세요.\n마지막으로 움직인 방향으로 해머를 휘두릅니다.\n바닥의 노란 부채꼴이 공격 범위입니다.");
                 break;
 
             case TutorialStep.Swing:
@@ -167,7 +171,7 @@ public class TutorialManager : MonoBehaviour
 
             case TutorialStep.Face:
                 titleText.SetText("4 / 5   면 효과");
-                bodyText.SetText("적이 옵니다! 바라보는 쪽 적을 쳐서 한 명 쓰러뜨려 보세요.\n숫자마다 효과가 다릅니다.\n1 표식  ·  2 연타  ·  3 번개  ·  4 보호막  ·  5 넉백  ·  6 폭발");
+                bodyText.SetText("적이 옵니다! 바라보는 쪽 적을 쳐서 한 명 쓰러뜨려 보세요.\n숫자마다 효과가 다릅니다.\n<b>오른쪽 위 면 효과 표</b>에서 언제든 다시 볼 수 있어요.");
                 break;
 
             case TutorialStep.Pair:
@@ -177,7 +181,7 @@ public class TutorialManager : MonoBehaviour
 
             case TutorialStep.Done:
                 titleText.SetText("준비 끝!");
-                bodyText.SetText("웨이브 6까지 버티면 클리어입니다.\n웨이브를 넘길 때마다 체력이 조금 찹니다.");
+                bodyText.SetText("웨이브 6까지 버티면 클리어입니다.\n웨이브를 넘길 때마다 체력이 조금 찹니다.\n<b>Esc</b>로 일시정지 · 게임 끄기");
                 doneElapsedTime = 0f;
                 break;
         }
