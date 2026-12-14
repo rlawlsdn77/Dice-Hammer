@@ -42,4 +42,8 @@ public class EnemyConfig : ScriptableObject
     public float shieldStunTime;     // 돌진을 보호막이 막으면 기절 (초)
     public float wallStunTime;       // 돌진하다 레일에 부딪히면 기절 (초)
     public float stunDamageBonus;    // 기절 동안 받는 피해 증가 (0.5 = +50%)
+
+    [Header("주사위 머리 경호원만")]
+    public float headChangeTime;   // 머리 숫자가 바뀌는 간격 (초)
+    public float headBlinkTime;    // 바뀌기 전 깜빡이는 시간 (초)
 }
