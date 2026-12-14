@@ -4,6 +4,7 @@ using UnityEngine;
 // 웨이브 번호와 이번 웨이브에 남은 적 수 (왼쪽 위). 남은 적에는 아직 안 나온 적(예고 중 포함)도 들어간다.
 public class UI_Wave : MonoBehaviour
 {
+    [SerializeField] private TextData textData;
     [SerializeField] private TMP_Text waveText;     // 예: 웨이브 2 / 6
     [SerializeField] private TMP_Text remainText;   // 예: 남은 적 14
     [SerializeField] private RunManager runManager;     // 웨이브 번호 · 전체 웨이브 수
@@ -15,22 +16,31 @@ public class UI_Wave : MonoBehaviour
 
     private void Update()
     {
-        int waveNumber = runManager.WaveNumber;
-        if (waveNumber != shownWaveNumber)
-        {
-            shownWaveNumber = waveNumber;
-            waveText.SetText("웨이브 " + waveNumber + " / " + runManager.WaveCount);
-        }
+        ShowWave();
+        ShowRemain();
+    }
 
-        // 첫 웨이브 전(조작 안내 중)이면 남은 적 대신 "조작 연습 중"
+    private void ShowWave()
+    {
+        int waveNumber = runManager.WaveNumber;
+        if (waveNumber == shownWaveNumber)
+            return;
+
+        shownWaveNumber = waveNumber;
+        waveText.SetText(string.Format(textData.waveFormat, waveNumber, runManager.WaveCount));
+    }
+
+    // 첫 웨이브 전(조작 안내 중)이면 남은 적 대신 "조작 연습 중"
+    private void ShowRemain()
+    {
         int remainCount = waveManager.RemainingEnemyCount;
-        if (remainCount != shownRemainCount)
-        {
-            shownRemainCount = remainCount;
-            if (remainCount < 0)
-                remainText.SetText("조작 연습 중");
-            else
-                remainText.SetText("남은 적 " + remainCount);
-        }
+        if (remainCount == shownRemainCount)
+            return;
+
+        shownRemainCount = remainCount;
+        if (remainCount < 0)
+            remainText.SetText(textData.beforeFirstWave);
+        else
+            remainText.SetText(string.Format(textData.remainFormat, remainCount));
     }
 }

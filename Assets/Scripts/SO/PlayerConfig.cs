@@ -12,6 +12,7 @@ public class PlayerConfig : ScriptableObject
     public float waveClearHeal = 10f;          // 웨이브를 클리어하면 채우는 체력
 
     [Header("이동")]
+    public float inputDeadZone = 0.1f;         // 이보다 작게 기운 입력(스틱)은 입력 없음으로 봄
     public float moveSpeed = 6f;               // m/s
     public float swingMoveSpeedRate = 0.3f;    // 스윙 중 이동 배율
     public float moveAcceleration = 60f;       // m/s², 0.1초에 최고 속도
@@ -27,6 +28,9 @@ public class PlayerConfig : ScriptableObject
     [Header("카메라")]
     public float cameraPitch = 50f;            // 내려다보는 각
     public float viewHeight = 15f;             // 화면 세로 (m)
+    public float deadZoneWidth = 8f;           // 데드존 화면 가로 방향(X) 폭 (바닥 기준 m). 이 안에서는 카메라가 안 따라감
+    public float deadZoneDepth = 4.5f;         // 데드존 화면 세로 방향(Z) 길이 (바닥 기준 m)
+    public float cameraDistance = 30f;         // 플레이어에서 카메라까지 (m). 정사영이라 화면 크기와 상관없고 벽 · 적이 안 잘릴 만큼만
 
     [Header("발밑 십자")]
     public float crossCellSize = 0.8f;         // 칸 하나 (m)

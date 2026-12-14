@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d87eb601966ec4999af6d4254f6d98, type: 3}
+  m_Name: PairEffectData_2_WallSlam
+  m_EditorClassIdentifier: DiceHammer::PairEffectData
+  effectType: 1
+  displayName: "\uBCBD\uAF5D"
+  color: {r: 0.6, g: 0.45, b: 0.9, a: 1}
+  chainBlastDamage: 0
+  chainBlastRadius: 0
+  wallSlamDistance: 6
+  wallSlamDamage: 30
+  shockBarrierDuration: 0
+  shockRadius: 0
+  shockDamage: 0

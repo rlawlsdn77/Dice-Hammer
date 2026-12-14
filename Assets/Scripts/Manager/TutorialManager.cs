@@ -7,18 +7,17 @@ public enum TutorialStep { Move, Swing, Dash, Face, Pair, Done, Off }
 
 // 처음 하는 사람을 위한 조작 안내. 게임을 켠 뒤 첫 판에만 나온다 (다시 시작한 판에는 안 나옴).
 // 이동 · 치기 · 대시는 첫 웨이브 전에(RunManager가 기다림), 면 효과 · 조합은 웨이브 1을 하면서 안내한다.
-// 단계마다 직접 해 보면 다음 단계로 넘어간다. Enter를 누르면 바로 끝낸다.
+// 단계마다 직접 해 보면 다음 단계로 넘어간다. Enter를 누르면 바로 끝낸다. 글자 · 완료 조건은 TutorialData.
 public class TutorialManager : MonoBehaviour
 {
-    private const float MoveGoalDistance = 4f;   // 이동 단계: 이만큼 걸으면 완료 (m)
-    private const float DoneShowTime = 2.5f;     // 마지막 "준비 끝!"을 보여 주는 시간 (초)
-
     // 이번에 게임을 켠 뒤 안내를 이미 보여 줬는지. static이라 씬을 다시 열어도 남는다
     private static bool hasShown;
 
+    [SerializeField] private TutorialData tutorialData;
     [SerializeField] private PlayerController playerController;   // 위치 · 대시 중인지
     [SerializeField] private PlayerDice playerDice;               // 굴림 · 램프
     [SerializeField] private WaveManager waveManager;             // 남은 적 수 (첫 처치를 알아냄)
+    [SerializeField] private RunManager runManager;               // 전체 웨이브 수 ("준비 끝!" 글자)
 
     [Header("안내 패널 (Canvas/HUD_Tutorial, 평소 꺼짐)")]
     [SerializeField] private GameObject panel;
@@ -82,7 +81,7 @@ public class TutorialManager : MonoBehaviour
             movedDistance += moved.magnitude;
             lastPosition = playerController.transform.position;
 
-            if (movedDistance >= MoveGoalDistance)
+            if (movedDistance >= tutorialData.moveGoalDistance)
                 ShowStep(TutorialStep.Swing);
         }
         else if (step == TutorialStep.Swing)
@@ -113,7 +112,7 @@ public class TutorialManager : MonoBehaviour
         else if (step == TutorialStep.Done)
         {
             doneElapsedTime += Time.deltaTime;
-            if (doneElapsedTime >= DoneShowTime)
+            if (doneElapsedTime >= tutorialData.doneShowTime)
             {
                 step = TutorialStep.Off;
                 panel.SetActive(false);
@@ -136,54 +135,37 @@ public class TutorialManager : MonoBehaviour
             ShowStep(TutorialStep.Swing);
     }
 
-    // newStep 단계의 안내 글자를 띄운다
+    // newStep 단계의 안내 글자를 띄운다. 본문의 {0}: 치기 = 화살표 네 개, 준비 끝 = 전체 웨이브 수
     private void ShowStep(TutorialStep newStep)
     {
         step = newStep;
         panel.SetActive(true);
 
-        switch (newStep)
+        string bodyValue = "";
+        if (newStep == TutorialStep.Swing)
+            bodyValue = GetArrowsText();
+        else if (newStep == TutorialStep.Done)
         {
-            case TutorialStep.Move:
-                titleText.SetText("1 / 5   이동");
-                bodyText.SetText("<b>WASD</b>로 움직이세요.\n마지막으로 움직인 방향으로 해머를 휘두릅니다.\n바닥의 노란 부채꼴이 공격 범위입니다.");
-                break;
-
-            case TutorialStep.Swing:
-                // 눌러 본 방향은 금색, 아직 안 누른 방향은 회색 (Dice.Directions 순서)
-                string[] arrowNames = { "↑", "→", "↓", "←" };
-                string arrows = "";
-                for (int i = 0; i < arrowNames.Length; i++)
-                {
-                    if (isSwungDirection[i])
-                        arrows = arrows + "<color=#FFCC33>" + arrowNames[i] + "</color>  ";
-                    else
-                        arrows = arrows + "<color=#6B6E78>" + arrowNames[i] + "</color>  ";
-                }
-                titleText.SetText("2 / 5   치기");
-                bodyText.SetText("<b>방향키</b> = 발밑 십자에서 <b>그 방향 칸의 숫자</b>로 치기\n해머는 바라보는 쪽으로 휘두르고, 친 숫자는 가운데로 옵니다.\n네 방향을 다 눌러 보세요:   " + arrows);
-                break;
-
-            case TutorialStep.Dash:
-                titleText.SetText("3 / 5   대시");
-                bodyText.SetText("<b>Space</b>로 대시합니다. 대시하는 동안 적을 통과하고 맞지 않습니다.\n적은 앞에 빨간 원을 그리고, 원이 다 차면 내려칩니다.\n그 전에 원 밖으로 피하세요.");
-                break;
-
-            case TutorialStep.Face:
-                titleText.SetText("4 / 5   면 효과");
-                bodyText.SetText("적이 옵니다! 바라보는 쪽 적을 쳐서 한 명 쓰러뜨려 보세요.\n숫자마다 효과가 다릅니다.\n<b>오른쪽 위 면 효과 표</b>에서 언제든 다시 볼 수 있어요.");
-                break;
-
-            case TutorialStep.Pair:
-                titleText.SetText("5 / 5   조합");
-                bodyText.SetText("위쪽 램프 3칸 = 이번 판의 짝입니다.\n<b>두 번 전에 친 숫자</b>와 <b>지금 친 숫자</b>가 짝이면 램프가 켜집니다.\n<b>금색 테두리 칸</b>으로 쳐서 적을 맞히면 바로 켜져요. 3칸을 다 켜면 잭팟!");
-                break;
-
-            case TutorialStep.Done:
-                titleText.SetText("준비 끝!");
-                bodyText.SetText("웨이브 6까지 버티면 클리어입니다.\n웨이브를 넘길 때마다 체력이 조금 찹니다.\n<b>Esc</b>로 일시정지 · 게임 끄기");
-                doneElapsedTime = 0f;
-                break;
+            bodyValue = runManager.WaveCount.ToString();
+            doneElapsedTime = 0f;
         }
+
+        TutorialData.StepText text = tutorialData.steps[(int)newStep];
+        titleText.SetText(text.title);
+        bodyText.SetText(string.Format(text.body, bodyValue));
+    }
+
+    // 치기 단계 화살표: 눌러 본 방향은 금색, 아직 안 누른 방향은 회색 (Dice.Directions 순서)
+    private string GetArrowsText()
+    {
+        string arrows = "";
+        for (int i = 0; i < tutorialData.arrowNames.Length; i++)
+        {
+            string format = tutorialData.arrowTodoFormat;
+            if (isSwungDirection[i])
+                format = tutorialData.arrowDoneFormat;
+            arrows = arrows + string.Format(format, tutorialData.arrowNames[i]);
+        }
+        return arrows;
     }
 }

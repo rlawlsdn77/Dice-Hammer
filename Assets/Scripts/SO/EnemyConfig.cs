@@ -14,4 +14,8 @@ public class EnemyConfig : ScriptableObject
     public float attackTelegraphTime;    // 예고 시간 (초). 바닥 원을 보여 주고 이 시간 뒤에 내려친다
     public float attackInterval;         // 내려친 뒤 다음 예고까지 (초)
     public float attackRadius;           // 맞는 범위 = 앞 attackRange 지점을 가운데로 한 원의 반지름 (m)
+
+    [Header("맞았을 때")]
+    public float knockbackTime = 0.25f;  // 넉백으로 밀려나는 시간 (초). 이 시간 동안 같은 속도로 밀려남
+    public float dyingTime = 0.2f;       // 쓰러져 작아지며 사라지는 시간 (초). 그동안 판정에 안 걸리고 길도 막지 않음
 }

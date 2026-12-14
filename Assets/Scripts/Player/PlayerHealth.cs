@@ -3,17 +3,15 @@ using UnityEngine;
 
 // 플레이어 체력 · 보호막 · 피격 · 쓰러짐.
 // 맞은 직후와 대시 시작 직후에는 무적이고(맞은 뒤 무적 동안 몸이 빨갛게 깜빡임),
-// 체력이 0이 되면 조작을 끈다 (결과 표시 · 다시 시작은 RunManager).
-public class PlayerHealth : MonoBehaviour
+// 체력이 0이 되면 조작을 끈다 (결과 표시 · 다시 시작은 RunManager). 깜빡임 색 · 간격은 FeedbackConfig.
+public class PlayerHealth : MonoBehaviour, IBakeable
 {
-    // 맞은 뒤 무적 동안 빨강 켜짐 · 꺼짐이 바뀌는 간격 (초)
-    private const float HurtBlinkInterval = 0.1f;
-
     [SerializeField] private PlayerConfig playerConfig;
+    [SerializeField] private FeedbackConfig feedbackConfig;
 
     [Header("피격 깜빡임")]
-    [SerializeField] private GameObject model;                                  // 깜빡일 캐릭터 모델 (Body/Model)
-    [SerializeField] private Color hurtBlinkColor = new Color(1f, 0.2f, 0.2f);  // 모델 기본색에 곱하는 색
+    [SerializeField] private GameObject model;                  // 깜빡일 캐릭터 모델 (Body/Model)
+    [SerializeField] private Renderer[] modelRenderers;         // 모델의 켜진 렌더러 (편집 중에 채움, 모델 안의 꺼진 다른 캐릭터는 뺌)
 
     [Header("보호막")]
     [SerializeField] private GameObject barrierRing;   // 보호막이 있는 동안 발밑에 켜는 파란 원 (자식 BarrierRing, 평소 꺼짐)
@@ -21,7 +19,6 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private HitFeel hitFeel;   // 맞은 순간 히트스톱 (Manager/HitFeel)
 
     private PlayerController playerController;
-    private Renderer[] modelRenderers;           // 모델의 몸 · 머리카락 · 안경 등
     private MaterialPropertyBlock blinkBlock;    // 빨강을 넣은 블록. 재질 사본을 만들지 않으려고 씀
     private bool isBlinkOn;
 
@@ -38,6 +35,20 @@ public class PlayerHealth : MonoBehaviour
     // 체력이나 보호막이 바뀔 때마다 알림. 체력 표시 UI가 받아서 다시 그린다
     public event Action OnHealthChanged;
 
+    // 편집 중: 깜빡일 렌더러를 모아 둔다 (켜진 렌더러만)
+    public void Bake()
+    {
+#if UNITY_EDITOR
+        Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
+        if (modelRenderers != null && System.Linq.Enumerable.SequenceEqual(modelRenderers, renderers))
+            return;
+
+        BakeUtility.Record(this);
+        modelRenderers = renderers;
+        BakeUtility.Done(this);
+#endif
+    }
+
     private void Awake()
     {
         playerController = GetComponent<PlayerController>();
@@ -47,10 +58,8 @@ public class PlayerHealth : MonoBehaviour
         hurtElapsedTime = playerConfig.hurtInvincibleTime;
         barrierBreakElapsedTime = playerConfig.barrierBreakInvincibleTime;
 
-        // 켜진 렌더러만 모음 (모델 안의 꺼진 다른 캐릭터는 뺌)
-        modelRenderers = model.GetComponentsInChildren<Renderer>();
         blinkBlock = new MaterialPropertyBlock();
-        blinkBlock.SetColor("_BaseColor", hurtBlinkColor);
+        blinkBlock.SetColor("_BaseColor", feedbackConfig.hurtBlinkColor);
     }
 
     private void Update()
@@ -62,7 +71,7 @@ public class PlayerHealth : MonoBehaviour
         bool shouldBlinkOn = false;
         if (hurtElapsedTime < playerConfig.hurtInvincibleTime)
         {
-            int blinkIndex = (int)(hurtElapsedTime / HurtBlinkInterval);
+            int blinkIndex = (int)(hurtElapsedTime / feedbackConfig.hurtBlinkInterval);
             shouldBlinkOn = blinkIndex % 2 == 0;
         }
 

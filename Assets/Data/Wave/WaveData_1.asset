@@ -14,3 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: DiceHammer::WaveData
   groupSizes: 05000000050000000500000005000000
   groupGap: 16
+  startWhenAliveAtMost: 3
+  emptyWait: 3
+  spawnStagger: 0.4

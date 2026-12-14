@@ -3,16 +3,13 @@ using UnityEngine;
 
 // 화면 가운데 아래 배너. 조합(SEVEN BREAK!) · 잭팟 · 피버가 시작될 때 잠깐 띄운다.
 // 조합 · 잭팟 배너는 앞 배너를 바로 바꾸고, FEVER 배너는 떠 있는 배너가 끝난 뒤에 나온다.
+// 글자는 TextData, 색 · 시간은 FeedbackConfig, 조합 효과 이름 · 색은 PairEffectData.
 public class UI_Banner : MonoBehaviour
 {
-    // 배너를 보여 주는 시간 (초)
-    private const float ShowTime = 1f;
-
+    [SerializeField] private TextData textData;
+    [SerializeField] private FeedbackConfig feedbackConfig;
     [SerializeField] private GameObject panel;       // 배너 패널 (Canvas/HUD_Banner, 평소 꺼짐)
     [SerializeField] private TMP_Text bannerText;
-    [SerializeField] private UI_Pair uiPair;         // 조합 효과 이름 · 색 (램프와 같게)
-    [SerializeField] private Color jackpotColor = new Color(1f, 0.8f, 0.1f);
-    [SerializeField] private Color feverColor = new Color(1f, 0.6f, 0.15f);
 
     private float remainTime;       // 0보다 크면 보여 주는 중
     private bool isFeverWaiting;    // FEVER 배너가 앞 배너가 끝나길 기다리는 중
@@ -47,19 +44,19 @@ public class UI_Banner : MonoBehaviour
             isFeverWaiting = true;
             return;
         }
-        Show("FEVER!  <size=70%>빠른 스윙 · 강한 해머</size>", feverColor);
+        Show(textData.feverBanner, feedbackConfig.feverBannerColor);
     }
 
     // 조합이 터졌을 때: "SEVEN BREAK!  연쇄 폭발" (효과 색)
-    public void ShowPairBreak(PairEffectType effect)
+    public void ShowPairBreak(PairEffectData effect)
     {
-        Show("SEVEN BREAK!  <size=70%>" + uiPair.GetEffectName(effect) + "</size>", uiPair.GetEffectColor(effect));
+        Show(string.Format(textData.pairBreakBannerFormat, effect.displayName), effect.color);
     }
 
     // 잭팟: 램프가 다 켜져서 짝을 새로 뽑았을 때
     public void ShowJackpot()
     {
-        Show("JACKPOT!  <size=70%>짝 새로 뽑기</size>", jackpotColor);
+        Show(textData.jackpotBanner, feedbackConfig.jackpotBannerColor);
     }
 
     private void Show(string text, Color color)
@@ -67,6 +64,6 @@ public class UI_Banner : MonoBehaviour
         bannerText.SetText("<b>" + text + "</b>");
         bannerText.color = color;
         panel.SetActive(true);
-        remainTime = ShowTime;
+        remainTime = feedbackConfig.bannerTime;
     }
 }

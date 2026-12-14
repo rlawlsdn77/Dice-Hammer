@@ -4,19 +4,14 @@ using UnityEngine;
 // 조합 효과 3종 (① 연쇄 폭발 · ② 벽꽝 · ③ 감전 보호막). PlayerSwing이 조합이 터졌을 때 Run을 부른다 (면 효과 다음).
 // 조합 효과 피해는 파생 피해라 면 효과는 없고 숫자 피해만 준다 (표식 +20%는 Enemy.TakeDamage가 붙임).
 // 표시: 가운데 아래 배너(UI_Banner) + 폭발 · 감전 범위 바닥 원. 벽꽝은 적이 넉백 색(분홍)으로 밀려나는 것으로 보인다.
-public class PairEffectRunner : MonoBehaviour
+// 효과 수치 · 색은 PairEffectData, 표시 시간은 FeedbackConfig. 범위 원은 편집 중에 미리 만들어 둔다 (Bake).
+public class PairEffectRunner : MonoBehaviour, IBakeable
 {
-    // 범위 원을 보여 주는 시간 (초)
-    private const float CircleShowTime = 0.25f;
-
     [SerializeField] private PairConfig pairConfig;
+    [SerializeField] private FeedbackConfig feedbackConfig;
     [SerializeField] private LayerMask enemyLayers;     // 폭발 · 감전에 맞을 적을 찾는 레이어 (Enemy)
-    [SerializeField] private GameObject circlePrefab;   // 범위 바닥 원 (Art/Prefab/EffectCircle). 모자라면 더 만든다
+    [SerializeField] private PrebakedPool circles;      // 미리 만든 범위 바닥 원 (Player_Root/EffectCircles, Art/Prefab/EffectCircle)
     [SerializeField] private UI_Banner banner;          // "SEVEN BREAK!" · "JACKPOT!" 글자
-
-    [Header("범위 원 색")]
-    [SerializeField] private Color chainBlastColor = new Color(1f, 0.75f, 0.2f, 1f);   // ① 금색 (램프 색과 같은 계열)
-    [SerializeField] private Color shockColor = new Color(0.55f, 0.9f, 0.25f, 1f);      // ③ 연두
 
     private PlayerController playerController;   // 발 위치
     private PlayerHealth playerHealth;           // 감전 보호막
@@ -25,11 +20,16 @@ public class PairEffectRunner : MonoBehaviour
     private readonly Collider[] overlapBuffer = new Collider[64];
     private List<Enemy> blastTargets = new List<Enemy>();
 
-    // 범위 원 (만든 것을 계속 다시 씀)
-    private List<GameObject> circles = new List<GameObject>();
-    private int shownCircleCount;      // 이번에 켠 원 수
     private float circleRemainTime;    // 0보다 크면 원을 보여 주는 중
     private MaterialPropertyBlock circleBlock;
+
+    // 편집 중: 범위 원을 effectCircleCount개 만들어 둔다
+    public void Bake()
+    {
+#if UNITY_EDITOR
+        circles.Bake(feedbackConfig.effectCircleCount);
+#endif
+    }
 
     private void Awake()
     {
@@ -38,68 +38,69 @@ public class PairEffectRunner : MonoBehaviour
         circleBlock = new MaterialPropertyBlock();
     }
 
+    // 시간이 되면 범위 원을 끈다
     private void Update()
     {
-        // 시간이 되면 범위 원을 끈다
-        if (circleRemainTime > 0f)
-        {
-            circleRemainTime -= Time.deltaTime;
-            if (circleRemainTime <= 0f)
-                HideCircles();
-        }
+        if (circleRemainTime <= 0f)
+            return;
+
+        circleRemainTime -= Time.deltaTime;
+        if (circleRemainTime <= 0f)
+            circles.HideAll();
     }
 
     // effect 조합 효과를 낸다. hitEnemies = 이번 타격에 맞은 적, swingDirection = 휘두른 방향 (월드, 길이 1).
     // 잭팟이면 배너를 잭팟으로 띄운다
     public void Run(PairEffectType effect, List<Enemy> hitEnemies, Vector3 swingDirection, bool isJackpot)
     {
-        HideCircles();
+        circles.HideAll();
+        PairEffectData data = pairConfig.GetEffect(effect);
 
         if (effect == PairEffectType.ChainBlast)
         {
-            ChainBlast(hitEnemies);
+            ChainBlast(data, hitEnemies);
         }
         else if (effect == PairEffectType.WallSlam)
         {
             // 맞은 적 전부를 휘두른 방향으로 민다 (5 강타의 넉백을 덮어씀). 레일에 부딪히면 Enemy가 피해를 받는다
             foreach (Enemy enemy in hitEnemies)
-                enemy.Knockback(swingDirection, pairConfig.wallSlamDistance, pairConfig.wallSlamDamage);
+                enemy.Knockback(swingDirection, data.wallSlamDistance, data.wallSlamDamage);
         }
         else if (effect == PairEffectType.ShockBarrier)
         {
-            ShockBarrier();
+            ShockBarrier(data);
         }
 
         if (isJackpot)
             banner.ShowJackpot();
         else
-            banner.ShowPairBreak(effect);
+            banner.ShowPairBreak(data);
     }
 
     // ① 연쇄 폭발: 맞은 적마다 그 자리에서 폭발. 폭발 범위에 몸이 걸친 적을 먼저 다 모은 뒤 한 번씩만 피해
-    private void ChainBlast(List<Enemy> hitEnemies)
+    private void ChainBlast(PairEffectData data, List<Enemy> hitEnemies)
     {
         blastTargets.Clear();
         foreach (Enemy source in hitEnemies)
         {
-            ShowCircle(source.transform.position, pairConfig.chainBlastRadius, chainBlastColor);
-            CollectEnemies(source.transform.position, pairConfig.chainBlastRadius, blastTargets);
+            ShowCircle(source.transform.position, data.chainBlastRadius, data.color);
+            CollectEnemies(source.transform.position, data.chainBlastRadius, blastTargets);
         }
 
         foreach (Enemy enemy in blastTargets)
-            enemy.TakeDamage(pairConfig.chainBlastDamage);
+            enemy.TakeDamage(data.chainBlastDamage);
     }
 
     // ③ 감전 보호막: 보호막 1겹(있으면 덮어씀) + 플레이어 주변 적에게 한 번 피해
-    private void ShockBarrier()
+    private void ShockBarrier(PairEffectData data)
     {
-        playerHealth.GiveBarrier(pairConfig.shockBarrierDuration);
+        playerHealth.GiveBarrier(data.shockBarrierDuration);
 
-        ShowCircle(transform.position, pairConfig.shockRadius, shockColor);
+        ShowCircle(transform.position, data.shockRadius, data.color);
         blastTargets.Clear();
-        CollectEnemies(transform.position, pairConfig.shockRadius, blastTargets);
+        CollectEnemies(transform.position, data.shockRadius, blastTargets);
         foreach (Enemy enemy in blastTargets)
-            enemy.TakeDamage(pairConfig.shockDamage);
+            enemy.TakeDamage(data.shockDamage);
     }
 
     // center 둘레 radius m 안에 몸이 걸친 살아 있는 적을 targets에 더한다 (이미 있는 적은 빼고)
@@ -114,17 +115,14 @@ public class PairEffectRunner : MonoBehaviour
         }
     }
 
-    // position 바닥에 반지름 radius m, color 색 원을 CircleShowTime 동안 보여 준다 (원이 모자라면 하나 더 만든다)
+    // position 바닥에 반지름 radius m, color 색 원을 잠깐 보여 준다 (미리 만든 원이 모자라면 안 보여 줌)
     private void ShowCircle(Vector3 position, float radius, Color color)
     {
-        if (circles.Count <= shownCircleCount)
-            circles.Add(Instantiate(circlePrefab, transform.parent));
+        GameObject circle = circles.Get();
+        if (circle == null)
+            return;
 
-        GameObject circle = circles[shownCircleCount];
-        shownCircleCount++;
-
-        // 높이는 발 + 0.03m (부채꼴 위 · 십자 아래, 6 폭발 원과 같음)
-        float floorY = playerController.FootPosition.y + 0.03f;
+        float floorY = playerController.FootPosition.y + feedbackConfig.effectCircleHeight;
         float size = radius * 2f;
         circle.transform.position = new Vector3(position.x, floorY, position.z);
         circle.transform.localScale = new Vector3(size, size, 1f);
@@ -132,13 +130,6 @@ public class PairEffectRunner : MonoBehaviour
         circleBlock.SetColor("_Color", color);
         circle.GetComponent<Renderer>().SetPropertyBlock(circleBlock);
         circle.SetActive(true);
-        circleRemainTime = CircleShowTime;
-    }
-
-    private void HideCircles()
-    {
-        foreach (GameObject circle in circles)
-            circle.SetActive(false);
-        shownCircleCount = 0;
+        circleRemainTime = feedbackConfig.effectCircleTime;
     }
 }

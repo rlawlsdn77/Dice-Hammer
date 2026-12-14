@@ -6,9 +6,6 @@ using UnityEngine.InputSystem.Controls;
 // 휘두르는 동작 · 판정 · 피해 · 조합은 PlayerSwing이 하고, 여기서는 언제 휘두를지만 정한다.
 public class PlayerController : MonoBehaviour
 {
-    // 이보다 작게 기운 입력(스틱)은 입력 없음으로 본다
-    private const float InputDeadZone = 0.1f;
-
     [SerializeField] private PlayerConfig playerConfig;
     [SerializeField] private SwingConfig swingConfig;   // 입력 버퍼 시간
 
@@ -94,7 +91,7 @@ public class PlayerController : MonoBehaviour
         if (dashAction.WasPressedThisFrame() && canDash)
         {
             Vector2 input = moveAction.ReadValue<Vector2>();
-            if (input.magnitude > InputDeadZone)
+            if (input.magnitude > playerConfig.inputDeadZone)
                 Facing = SnapTo8Directions(input);   // 대시 중에는 대시 방향을 바라봄
 
             dashDirection = Facing;
@@ -154,7 +151,7 @@ public class PlayerController : MonoBehaviour
 
         // 1. 입력 읽기. 화면 기준 (x = 오른쪽, y = 위). 아주 조금 기운 스틱은 입력 없음으로 본다
         Vector2 input = moveAction.ReadValue<Vector2>();
-        bool hasInput = input.magnitude > InputDeadZone;
+        bool hasInput = input.magnitude > playerConfig.inputDeadZone;
         bool isSwinging = playerSwing.IsSwinging;
 
         // 2. 바라보는 방향: 입력하면 바로 바뀐다 (멈춰도 마지막 방향 유지). 스윙 중에는 안 바뀐다

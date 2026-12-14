@@ -4,20 +4,14 @@ using UnityEngine;
 // 발밑 십자 전개도에 주사위 다섯 면의 숫자 · 아이콘을 쓰고, 칸을 그 면의 색으로 칠한다 (색 · 아이콘은 FaceData).
 // PlayerDice.OnRolled를 구독해서 굴릴 때마다 다시 그린다.
 // 플레이 중에는 네 칸 중 '지금 치면 조합 완성'인 칸(금색 칸)에 금색 테두리를 깜빡인다.
-// [ExecuteAlways]: 에디터에서도 Start · OnEnable이 불려서, 플레이 전에도 시작 면(Dice.Start)의 숫자와 색이 보인다
+// [ExecuteAlways]: 에디터에서도 OnEnable이 불려서, 플레이 전에도 시작 면(Dice.Start)의 숫자와 색이 보인다
 // (OnValidate만으로는 안 됨: 씬을 여는 중에 불려서 쓴 숫자를 저장된 글자가 다시 덮어씀)
+// 십자 크기(칸 크기)는 편집 중에 미리 맞춰 둔다 (Bake). 깜빡임 시간은 FeedbackConfig.
 [ExecuteAlways]
-public class CrossNetView : MonoBehaviour
+public class CrossNetView : MonoBehaviour, IBakeable
 {
-    // 배율 1일 때 칸 하나의 크기 (m). 칸(Cell_*)이 1.5m 간격으로 놓여 있음
-    // 가운데 칸이 CrossNet의 원점(0, 0, 0)이고, 위 · 오른쪽 · 아래 · 왼쪽 칸이 CrossNet의 +Z · +X · -Z · -X 쪽에 있다
-    private const float CellSizeAtScaleOne = 1.5f;
-
-    // 금색 테두리 깜빡임: 0.5초마다 앞 0.35초는 보이고 뒤 0.15초는 꺼짐 (꺼진 시간을 짧게 해서 읽기 쉽게)
-    private const float GoldBlinkCycle = 0.5f;
-    private const float GoldBlinkOnTime = 0.35f;
-
-    [SerializeField] private PlayerConfig playerConfig;
+    [SerializeField] private PlayerConfig playerConfig;     // 칸 크기
+    [SerializeField] private FeedbackConfig feedbackConfig; // 금색 칸 깜빡임
     [SerializeField] private PlayerDice playerDice;
     [SerializeField] private TMP_Text centerText;
     [SerializeField] private TMP_Text upText;
@@ -53,11 +47,14 @@ public class CrossNetView : MonoBehaviour
 
     private MaterialPropertyBlock cellBlock;        // 칸 색을 넣는 블록 (칸 5개가 같이 씀. SetPropertyBlock이 값을 복사해 감)
 
-    private void Start()
+    // 편집 중: 칸 크기에 맞춰 십자 전체 배율을 정한다. 배율 1일 때 칸 크기 = 가운데 칸과 위 칸 사이 거리
+    public void Bake()
     {
-        // 칸 크기에 맞춰 십자 전체 배율을 정한다
-        float scale = playerConfig.crossCellSize / CellSizeAtScaleOne;
-        transform.localScale = new Vector3(scale, scale, scale);
+#if UNITY_EDITOR
+        float cellSizeAtScaleOne = Vector3.Distance(centerCell.transform.localPosition, upCell.transform.localPosition);
+        float scale = playerConfig.crossCellSize / cellSizeAtScaleOne;
+        BakeUtility.SetLocalScale(transform, new Vector3(scale, scale, scale));
+#endif
     }
 
     private void OnEnable()
@@ -89,8 +86,8 @@ public class CrossNetView : MonoBehaviour
         playerDice.PairTracker.GetGoldCells(playerDice.Faces, twoAgoPip, isGold);
 
         // 2. 금색 칸만 테두리를 켜고 깜빡인다
-        float blinkTime = Time.time % GoldBlinkCycle;
-        bool isBlinkOn = blinkTime < GoldBlinkOnTime;
+        float blinkTime = Time.time % feedbackConfig.goldBlinkCycle;
+        bool isBlinkOn = blinkTime < feedbackConfig.goldBlinkOnTime;
         for (int i = 0; i < goldFrames.Length; i++)
             goldFrames[i].enabled = isGold[i] && isBlinkOn;
     }

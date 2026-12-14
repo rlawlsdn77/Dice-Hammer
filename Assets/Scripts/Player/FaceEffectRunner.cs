@@ -4,19 +4,14 @@ using UnityEngine;
 // 면 효과 6종. PlayerSwing이 판정이 끝날 때 맞은 적과 함께 Run을 부른다 (적중했을 때만).
 // 면 피해도 여기서 준다 (2 연타는 두 번 주므로). 6 폭발의 원 판정은 PlayerSwing이 하고, 여기서는 범위만 잠깐 보여 준다.
 // 표시: 3 번개 = 옮겨 간 선, 6 폭발 = 범위 원. 맞은 적 번쩍임 · 표식 원 · 넉백 색은 Enemy, 보호막 원은 PlayerHealth가 보여 준다.
-public class FaceEffectRunner : MonoBehaviour
+// 표시 시간 · 번개 모양은 FeedbackConfig. 번개 선은 편집 중에 미리 만들어 둔다 (Bake).
+public class FaceEffectRunner : MonoBehaviour, IBakeable
 {
-    // 6 폭발 범위 원을 보여 주는 시간 (초)
-    private const float BlastFlashTime = 0.2f;
-
-    // 3 번개 선을 보여 주는 시간 (초), 선을 꺾는 점 수, 꺾인 점을 옆으로 흔드는 폭 (m)
-    private const float LightningShowTime = 0.25f;
-    private const int LightningPointCount = 8;
-    private const float LightningJitter = 0.3f;
-
-    [SerializeField] private LayerMask enemyLayers;   // 3 번개가 옮겨 갈 적을 찾는 레이어 (Enemy)
-    [SerializeField] private GameObject blastFlash;   // 6 폭발 범위를 보여 주는 바닥 원 (Player_Root/BlastFlash, 평소 꺼짐)
-    [SerializeField] private LineRenderer lightningLinePrefab;   // 3 번개가 옮겨 간 선 (Art/Prefab/LightningLine). 모자라면 더 만든다
+    [SerializeField] private FeedbackConfig feedbackConfig;
+    [SerializeField] private FaceData[] faceDatas;            // 면 1 ~ 6 (번개 선을 몇 개 만들어 둘지 볼 때만 씀)
+    [SerializeField] private LayerMask enemyLayers;           // 3 번개가 옮겨 갈 적을 찾는 레이어 (Enemy)
+    [SerializeField] private GameObject blastFlash;           // 6 폭발 범위를 보여 주는 바닥 원 (Player_Root/BlastFlash, 평소 꺼짐)
+    [SerializeField] private PrebakedPool lightningLines;     // 미리 만든 3 번개 선 (Player_Root/LightningLines, Art/Prefab/LightningLine)
 
     private PlayerController playerController;
     private PlayerHealth playerHealth;
@@ -25,9 +20,6 @@ public class FaceEffectRunner : MonoBehaviour
     private readonly Collider[] overlapBuffer = new Collider[64];
     private List<Enemy> chainTargets = new List<Enemy>();
     private List<Enemy> chainSources = new List<Enemy>();   // chainTargets 각각이 어느 맞은 적에서 옮겨 왔는지
-
-    // 3 번개 선 (만든 것을 계속 다시 씀)
-    private List<LineRenderer> lightningLines = new List<LineRenderer>();
     private float lightningRemainTime;    // 0보다 크면 번개 선을 보여 주는 중
 
     // 2 연타 두 번째 타격
@@ -36,6 +28,17 @@ public class FaceEffectRunner : MonoBehaviour
     private float comboRemainTime;        // 0보다 크면 두 번째 타격까지 남은 시간
 
     private float blastFlashRemainTime;   // 0보다 크면 폭발 원을 보여 주는 중
+
+    // 편집 중: 번개 선을 한 번에 옮겨 갈 수 있는 최대 수만큼 만들어 둔다
+    public void Bake()
+    {
+#if UNITY_EDITOR
+        int lineCount = 0;
+        foreach (FaceData face in faceDatas)
+            lineCount = Mathf.Max(lineCount, face.chainCount);
+        lightningLines.Bake(lineCount);
+#endif
+    }
 
     private void Awake()
     {
@@ -46,35 +49,9 @@ public class FaceEffectRunner : MonoBehaviour
 
     private void Update()
     {
-        // 1. 2 연타: 시간이 되면 두 번째 타격
-        if (comboRemainTime > 0f)
-        {
-            comboRemainTime -= Time.deltaTime;
-            if (comboRemainTime <= 0f)
-            {
-                foreach (Enemy enemy in comboTargets)
-                    enemy.TakeDamage(comboDamage);
-            }
-        }
-
-        // 2. 6 폭발: 시간이 되면 범위 원을 끈다
-        if (blastFlashRemainTime > 0f)
-        {
-            blastFlashRemainTime -= Time.deltaTime;
-            if (blastFlashRemainTime <= 0f)
-                blastFlash.SetActive(false);
-        }
-
-        // 3. 3 번개: 시간이 되면 선을 끈다
-        if (lightningRemainTime > 0f)
-        {
-            lightningRemainTime -= Time.deltaTime;
-            if (lightningRemainTime <= 0f)
-            {
-                foreach (LineRenderer line in lightningLines)
-                    line.gameObject.SetActive(false);
-            }
-        }
+        UpdateCombo();
+        UpdateBlastFlash();
+        UpdateLightning();
     }
 
     // face 면으로 hitEnemies를 쳤을 때 피해와 면 효과. swingDirection = 휘두른 방향 (월드, 길이 1)
@@ -129,16 +106,52 @@ public class FaceEffectRunner : MonoBehaviour
                 break;
 
             case FaceType.Blast:
-                // 판정한 원(정면 blastOffset m, 반지름 blastRadius m)을 바닥에 잠깐 보여 준다. 높이는 발 + 0.03m (부채꼴 위 · 십자 아래)
+                // 판정한 원(정면 blastOffset m, 반지름 blastRadius m)을 바닥에 잠깐 보여 준다
                 Vector3 center = playerController.FootPosition + swingDirection * face.blastOffset;
-                center.y = center.y + 0.03f;
+                center.y = center.y + feedbackConfig.effectCircleHeight;
                 float size = face.blastRadius * 2f;
                 blastFlash.transform.position = center;
                 blastFlash.transform.localScale = new Vector3(size, size, 1f);
                 blastFlash.SetActive(true);
-                blastFlashRemainTime = BlastFlashTime;
+                blastFlashRemainTime = feedbackConfig.blastFlashTime;
                 break;
         }
+    }
+
+    // 2 연타: 시간이 되면 두 번째 타격
+    private void UpdateCombo()
+    {
+        if (comboRemainTime <= 0f)
+            return;
+
+        comboRemainTime -= Time.deltaTime;
+        if (comboRemainTime > 0f)
+            return;
+
+        foreach (Enemy enemy in comboTargets)
+            enemy.TakeDamage(comboDamage);
+    }
+
+    // 6 폭발: 시간이 되면 범위 원을 끈다
+    private void UpdateBlastFlash()
+    {
+        if (blastFlashRemainTime <= 0f)
+            return;
+
+        blastFlashRemainTime -= Time.deltaTime;
+        if (blastFlashRemainTime <= 0f)
+            blastFlash.SetActive(false);
+    }
+
+    // 3 번개: 시간이 되면 선을 끈다
+    private void UpdateLightning()
+    {
+        if (lightningRemainTime <= 0f)
+            return;
+
+        lightningRemainTime -= Time.deltaTime;
+        if (lightningRemainTime <= 0f)
+            lightningLines.HideAll();
     }
 
     // 3 번개: 맞은 적에서 chainRange m 안, 이번에 안 맞은 적 중 가까운 적 chainCount명에게 chainDamage씩.
@@ -186,16 +199,16 @@ public class FaceEffectRunner : MonoBehaviour
             chainSources.Add(closestSource);
         }
 
-        // 맞은 적에서 옮겨 간 적까지 번개 선을 잠깐 그린다 (선이 모자라면 하나 더 만든다)
+        // 맞은 적에서 옮겨 간 적까지 번개 선을 잠깐 그린다 (미리 만든 선이 모자라면 그만큼은 선 없이)
+        lightningLines.HideAll();
         for (int i = 0; i < chainTargets.Count; i++)
         {
-            if (lightningLines.Count <= i)
-                lightningLines.Add(Instantiate(lightningLinePrefab, transform));
-
-            DrawLightning(lightningLines[i], chainSources[i].transform.position, chainTargets[i].transform.position);
+            GameObject line = lightningLines.Get();
+            if (line != null)
+                DrawLightning(line.GetComponent<LineRenderer>(), chainSources[i].transform.position, chainTargets[i].transform.position);
         }
         if (chainTargets.Count > 0)
-            lightningRemainTime = LightningShowTime;
+            lightningRemainTime = feedbackConfig.lightningShowTime;
 
         foreach (Enemy enemy in chainTargets)
             enemy.TakeDamage(face.chainDamage);
@@ -205,14 +218,16 @@ public class FaceEffectRunner : MonoBehaviour
     private void DrawLightning(LineRenderer line, Vector3 from, Vector3 to)
     {
         Vector3 side = Vector3.Cross(to - from, Vector3.up).normalized;   // 선과 수직인 바닥 방향
+        int pointCount = feedbackConfig.lightningPointCount;
+        float jitter = feedbackConfig.lightningJitter;
 
-        line.positionCount = LightningPointCount;
-        for (int i = 0; i < LightningPointCount; i++)
+        line.positionCount = pointCount;
+        for (int i = 0; i < pointCount; i++)
         {
-            float t = i / (float)(LightningPointCount - 1);   // 0 = from, 1 = to
+            float t = i / (float)(pointCount - 1);   // 0 = from, 1 = to
             Vector3 point = Vector3.Lerp(from, to, t);
-            if (i > 0 && i < LightningPointCount - 1)
-                point = point + side * Random.Range(-LightningJitter, LightningJitter);
+            if (i > 0 && i < pointCount - 1)
+                point = point + side * Random.Range(-jitter, jitter);
 
             line.SetPosition(i, point);
         }

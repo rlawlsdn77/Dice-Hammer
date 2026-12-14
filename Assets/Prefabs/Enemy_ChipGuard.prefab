@@ -165,15 +165,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DiceHammer::Enemy
   enemyConfig: {fileID: 11400000, guid: a96b6d88913b18c4ab846cefbc61329d, type: 2}
+  feedbackConfig: {fileID: 11400000, guid: 7ae9464af3ab9a34f943109478caf019, type: 2}
   model: {fileID: 4021592086539034556}
-  hitFlashColor: {r: 3, g: 3, b: 3, a: 1}
-  knockbackColor: {r: 4, g: 1.5, b: 3, a: 1}
   markRing: {fileID: 5972215976910922837}
   telegraph: {fileID: 5891430907678121917}
   telegraphFill: {fileID: 3650967230846067902}
   healthBar: {fileID: 8184459515814777598}
   healthBarFill: {fileID: 3778319602243474410}
-  markedBarColor: {r: 1, g: 1, b: 1, a: 1}
+  healthBarImage: {fileID: 4633036119851762541}
+  modelRenderers:
+  - {fileID: 2401497821340658001}
+  - {fileID: 941788520859765343}
 --- !u!1 &3833678153459909427
 GameObject:
   m_ObjectHideFlags: 0
@@ -623,6 +625,16 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 71c06b52f7cc7a84b9ab39ad599344f1, type: 3}
+--- !u!137 &941788520859765343 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6749962710117254278, guid: 71c06b52f7cc7a84b9ab39ad599344f1, type: 3}
+  m_PrefabInstance: {fileID: 5817886528198610649}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &2401497821340658001 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 8209672285459408776, guid: 71c06b52f7cc7a84b9ab39ad599344f1, type: 3}
+  m_PrefabInstance: {fileID: 5817886528198610649}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &4021592086539034556 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7454258150244438373, guid: 71c06b52f7cc7a84b9ab39ad599344f1, type: 3}

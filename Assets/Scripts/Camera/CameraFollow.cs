@@ -2,31 +2,26 @@ using UnityEngine;
 
 // 정사영 카메라(+Z 쪽을 50° 내려다봄). 플레이어가 데드존 상자 밖으로 나간 만큼만 따라간다.
 // 카메라는 회전하지 않아서 화면 오른쪽 = +X, 화면 위 = +Z. 데드존은 씬 뷰에 초록 상자로 보인다.
-public class CameraFollow : MonoBehaviour
+// 각도 · 화면 세로 · 데드존은 PlayerConfig. 정사영 크기 · 각도는 편집 중에 카메라에 미리 넣어 둔다 (Bake).
+public class CameraFollow : MonoBehaviour, IBakeable
 {
-    [SerializeField] private PlayerConfig playerConfig;   // 내려다보는 각 · 화면 세로는 여기서 읽음
+    [SerializeField] private PlayerConfig playerConfig;   // 내려다보는 각 · 화면 세로 · 데드존 · 거리
     [SerializeField] private Transform target;            // 따라갈 대상 (Player)
-
-    [Header("데드존 (바닥 기준 m)")]
-    [SerializeField] private float deadZoneWidth = 8f;     // 화면 가로 방향(X) 폭
-    [SerializeField] private float deadZoneDepth = 4.5f;   // 화면 세로 방향(Z) 길이
-
-    // 대상에서 카메라까지 거리. 정사영이라 화면 크기와는 상관없고, 벽 · 적이 잘리지 않을 만큼만 멀면 된다
-    [SerializeField] private float distance = 30f;
 
     // 카메라가 바라보는 점 (화면 가운데). 데드존 상자의 가운데이기도 함
     private Vector3 focusPoint;
 
+    // 편집 중: 정사영 크기 = 화면 세로의 절반, 각도 = 내려다보는 각 (카메라는 회전하지 않음)
+    public void Bake()
+    {
+#if UNITY_EDITOR
+        BakeUtility.SetOrthographicSize(GetComponent<Camera>(), playerConfig.viewHeight * 0.5f);
+        BakeUtility.SetRotation(transform, Quaternion.Euler(playerConfig.cameraPitch, 0f, 0f));
+#endif
+    }
+
     private void Start()
     {
-        // 정사영 크기 = 화면 세로의 절반
-        Camera cam = GetComponent<Camera>();
-        cam.orthographic = true;
-        cam.orthographicSize = playerConfig.viewHeight * 0.5f;
-
-        // 카메라는 회전하지 않으므로 처음에 한 번만 정한다
-        transform.rotation = Quaternion.Euler(playerConfig.cameraPitch, 0f, 0f);
-
         // 처음에는 플레이어를 화면 가운데에 둔다
         focusPoint = target.position;
     }
@@ -38,8 +33,8 @@ public class CameraFollow : MonoBehaviour
         Vector3 offset = target.position - focusPoint;
 
         // 2. 상자 밖으로 나간 만큼만 카메라를 옮긴다 (상자 안이면 0)
-        float halfWidth = deadZoneWidth * 0.5f;
-        float halfDepth = deadZoneDepth * 0.5f;
+        float halfWidth = playerConfig.deadZoneWidth * 0.5f;
+        float halfDepth = playerConfig.deadZoneDepth * 0.5f;
         Vector3 move = Vector3.zero;
 
         if (offset.x > halfWidth) move.x = offset.x - halfWidth;
@@ -52,7 +47,7 @@ public class CameraFollow : MonoBehaviour
         focusPoint.y = target.position.y;   // 높이는 플레이어를 그대로 따라간다
 
         // 3. 카메라 자리 = 바라보는 점에서 카메라가 보는 방향의 반대로 distance만큼 물러난 곳
-        transform.position = focusPoint - transform.forward * distance;
+        transform.position = focusPoint - transform.forward * playerConfig.cameraDistance;
     }
 
     // 에디터에서 데드존 상자를 보여 준다 (빌드에는 안 들어감)
@@ -72,8 +67,8 @@ public class CameraFollow : MonoBehaviour
             center.y = body.bounds.min.y + 0.05f;
 
         // 상자의 네 모서리 (화면 기준으로 왼쪽 아래 → 오른쪽 아래 → 오른쪽 위 → 왼쪽 위)
-        float halfWidth = deadZoneWidth * 0.5f;
-        float halfDepth = deadZoneDepth * 0.5f;
+        float halfWidth = playerConfig.deadZoneWidth * 0.5f;
+        float halfDepth = playerConfig.deadZoneDepth * 0.5f;
         Vector3 corner1 = center + new Vector3(-halfWidth, 0f, -halfDepth);
         Vector3 corner2 = center + new Vector3(halfWidth, 0f, -halfDepth);
         Vector3 corner3 = center + new Vector3(halfWidth, 0f, halfDepth);

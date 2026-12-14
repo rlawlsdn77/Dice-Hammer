@@ -142,7 +142,7 @@ public class PairTracker
     }
 
     // 면 6개를 섞어서 앞에서부터 2개씩 짝 3개로 나눈다. 직전과 같은 나눔이면 다시 섞는다.
-    // 효과는 칸마다 고정(PairConfig.slotEffects)
+    // 효과는 칸마다 고정(PairConfig.lampEffects)
     private void RollPairs()
     {
         int[] faces = { 1, 2, 3, 4, 5, 6 };
@@ -151,7 +151,7 @@ public class PairTracker
             Shuffle(faces);
 
         for (int slot = 0; slot < pairs.Length; slot++)
-            pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], config.slotEffects[slot]);
+            pairs[slot] = new DicePair(faces[slot * 2], faces[slot * 2 + 1], config.lampEffects[slot].effectType);
 
         OnChanged?.Invoke();
     }

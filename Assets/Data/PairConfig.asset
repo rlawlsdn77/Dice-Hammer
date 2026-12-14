@@ -13,11 +13,7 @@ MonoBehaviour:
   m_Name: PairConfig
   m_EditorClassIdentifier: DiceHammer::PairConfig
   jackpotLockTime: 8
-  chainBlastDamage: 30
-  chainBlastRadius: 2
-  wallSlamDistance: 6
-  wallSlamDamage: 30
-  shockBarrierDuration: 6
-  shockRadius: 3
-  shockDamage: 20
-  slotEffects: 000000000100000002000000
+  lampEffects:
+  - {fileID: 11400000, guid: dafb674b582c5ea48b81085d46641201, type: 2}
+  - {fileID: 11400000, guid: f451916aafa0a5647957f660118560c3, type: 2}
+  - {fileID: 11400000, guid: 520edd1ef35568e4a9e4d64a2907c827, type: 2}

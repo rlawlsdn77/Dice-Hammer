@@ -19,3 +19,5 @@ MonoBehaviour:
   attackTelegraphTime: 0.5
   attackInterval: 1.5
   attackRadius: 1
+  knockbackTime: 0.25
+  dyingTime: 0.2

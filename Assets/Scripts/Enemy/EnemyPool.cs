@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 적 풀. 적을 미리 만들어 꺼 두고, 필요할 때 꺼내 쓰고(Get) 다 쓰면 돌려놓는다(Return).
-// Instantiate · Destroy를 반복하지 않으므로 가비지(GC) 때문에 화면이 멈칫하지 않는다.
+// 적 풀. 적은 편집 중에 꺼진 자식으로 미리 만들어 두고(Bake), 필요할 때 꺼내 쓰고(Get) 다 쓰면 돌려놓는다(Return).
+// 플레이 중에는 Instantiate · Destroy를 하지 않으므로 가비지(GC) 때문에 화면이 멈칫하지 않는다.
 // 언제 어디에 꺼낼지는 WaveManager가 정한다.
-public class EnemyPool : MonoBehaviour
+public class EnemyPool : MonoBehaviour, IBakeable
 {
-    [SerializeField] private GameObject enemyPrefab;
-    [SerializeField] private Transform player;           // 적이 쫓아갈 대상. 꺼낼 때 넘겨준다
-    [SerializeField] private int poolCount = 30;         // 미리 만들어 둘 수 = 동시에 나올 수 있는 최대 수
+    [SerializeField] private ArenaData arenaData;        // 미리 만들어 둘 수 (enemyPoolCount)
+    [SerializeField] private PrebakedPool prebakedEnemies;   // 미리 만든 적 (자기 자신)
+    [SerializeField] private Transform player;           // 적이 쫓아갈 대상
 
     private List<Enemy> waitingEnemies = new List<Enemy>();    // 꺼져서 기다리는 적
     private List<Enemy> activeEnemies = new List<Enemy>();     // 지금 나와 있는 적
@@ -16,24 +16,27 @@ public class EnemyPool : MonoBehaviour
     // 지금 나와 있는 적 수 (WaveManager가 남은 적 · 클리어를 셀 때 본다)
     public int ActiveCount => activeEnemies.Count;
 
-    private void Awake()
+    // 편집 중: 적을 enemyPoolCount마리로 맞춰 둔다
+    public void Bake()
     {
-        for (int i = 0; i < poolCount; i++)
-            CreateEnemy();
+#if UNITY_EDITOR
+        prebakedEnemies.Bake(arenaData.enemyPoolCount);
+#endif
     }
 
-    // 적 하나를 만들어서 꺼 두고 대기 줄에 넣는다 (Awake에서 poolCount번만 부름)
-    private void CreateEnemy()
+    // 미리 만든 적을 대기 줄에 넣고 대상 · 풀을 알려 준다
+    private void Awake()
     {
-        GameObject enemyObject = Instantiate(enemyPrefab, transform);
-        enemyObject.SetActive(false);
-
-        Enemy enemy = enemyObject.GetComponent<Enemy>();
-        waitingEnemies.Add(enemy);
+        foreach (GameObject item in prebakedEnemies.Items)
+        {
+            Enemy enemy = item.GetComponent<Enemy>();
+            enemy.Bind(this, player);
+            waitingEnemies.Add(enemy);
+        }
     }
 
     // 적 하나를 position에 꺼낸다. 높이는 플레이어와 같게 맞춘다 (둘 다 중력 없음)
-    // 남은 적이 없으면(poolCount마리가 다 나와 있으면) 꺼내지 않고 null을 돌려준다
+    // 남은 적이 없으면(다 나와 있으면) 꺼내지 않고 null을 돌려준다
     public Enemy Get(Vector3 position)
     {
         if (waitingEnemies.Count == 0)
@@ -45,7 +48,7 @@ public class EnemyPool : MonoBehaviour
         waitingEnemies.RemoveAt(lastIndex);
 
         position.y = player.position.y;
-        enemy.Spawn(position, player, this);   // 켜기 전에 위치 · 상태부터 정한다
+        enemy.Spawn(position);   // 켜기 전에 위치 · 상태부터 정한다
         enemy.gameObject.SetActive(true);
 
         activeEnemies.Add(enemy);

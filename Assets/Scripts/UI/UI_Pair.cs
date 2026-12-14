@@ -5,7 +5,8 @@ using UnityEngine.UI;
 // 조합 램프 3칸 (화면 위 가운데). 칸마다 램프 원 · 짝 숫자 · 효과 이름을 보여 준다.
 // 램프 원은 효과 색 테두리이고, 그 칸의 램프가 켜지면 안쪽 구멍(hole)을 숨겨서 꽉 찬 원이 된다.
 // 잭팟 잠금 중에는 패널 아래에 "잭팟! 정산 중 N초"를 띄운다.
-public class UI_Pair : MonoBehaviour
+// 효과는 칸마다 고정이라 효과 이름 · 색은 편집 중에 미리 넣어 둔다 (Bake). 플레이 중에는 짝 숫자 · 켜짐만 바꾼다.
+public class UI_Pair : MonoBehaviour, IBakeable
 {
     // 램프 한 칸에 들어가는 UI
     [System.Serializable]
@@ -17,19 +18,11 @@ public class UI_Pair : MonoBehaviour
         public TMP_Text effectText;  // 효과 이름 (예: 연쇄 폭발)
     }
 
-    // 효과 이름 (PairEffectType 순서: 연쇄 폭발 · 벽꽝 · 감전 보호막)
-    private static readonly string[] EffectNames = { "연쇄 폭발", "벽꽝", "감전 보호막" };
+    [SerializeField] private PairConfig pairConfig;   // 칸마다 효과 (이름 · 색)
+    [SerializeField] private TextData textData;
 
     [Header("램프 칸 3개 (순서 = 램프 칸 순서)")]
     [SerializeField] private LampSlot[] slots;
-
-    [Header("효과 색 (PairEffectType 순서)")]
-    [SerializeField] private Color[] effectColors =
-    {
-        new Color(0.95f, 0.75f, 0.2f),   // 연쇄 폭발: ① 광역 공격 금색
-        new Color(0.6f, 0.45f, 0.9f),    // 벽꽝: ② 제어 보라
-        new Color(0.55f, 0.9f, 0.25f),   // 감전 보호막: ③ 방어 연두
-    };
 
     [Header("잭팟 잠금 글자 (램프 패널 아래, 잠금 중에만 보임)")]
     [SerializeField] private TMP_Text lockText;
@@ -38,6 +31,19 @@ public class UI_Pair : MonoBehaviour
     [SerializeField] private PlayerDice playerDice;
 
     private int shownLockSeconds;   // 잠금 글자에 지금 쓰여 있는 남은 초. 0이면 숨김
+
+    // 편집 중: 칸마다 효과 이름 · 색을 넣어 둔다
+    public void Bake()
+    {
+#if UNITY_EDITOR
+        for (int i = 0; i < slots.Length; i++)
+        {
+            PairEffectData effect = pairConfig.lampEffects[i];
+            BakeUtility.SetText(slots[i].effectText, effect.displayName);
+            BakeUtility.SetColor(slots[i].ring, effect.color);
+        }
+#endif
+    }
 
     private void Start()
     {
@@ -61,23 +67,12 @@ public class UI_Pair : MonoBehaviour
         shownLockSeconds = seconds;
         lockText.gameObject.SetActive(seconds > 0);
         if (seconds > 0)
-            lockText.SetText("잭팟!  정산 중 " + seconds + "초");
+            lockText.SetText(string.Format(textData.jackpotLockFormat, seconds));
     }
 
     private void OnDestroy()
     {
         playerDice.PairTracker.OnChanged -= ShowLamps;
-    }
-
-    // 조합 효과 이름 · 색 (배너 UI_Banner도 램프와 같은 이름 · 색을 쓴다)
-    public string GetEffectName(PairEffectType effect)
-    {
-        return EffectNames[(int)effect];
-    }
-
-    public Color GetEffectColor(PairEffectType effect)
-    {
-        return effectColors[(int)effect];
     }
 
     private void ShowLamps()
@@ -86,11 +81,7 @@ public class UI_Pair : MonoBehaviour
         for (int i = 0; i < slots.Length; i++)
         {
             DicePair pair = tracker.GetPair(i);
-            int effect = (int)pair.effect;
-
             slots[i].pairText.SetText(pair.pipA + "·" + pair.pipB);
-            slots[i].effectText.SetText(EffectNames[effect]);
-            slots[i].ring.color = effectColors[effect];
             slots[i].hole.SetActive(tracker.IsLampOn(i) == false);
         }
     }
