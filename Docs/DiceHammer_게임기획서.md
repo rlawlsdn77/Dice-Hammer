@@ -182,7 +182,7 @@ public static class Dice
 
     // 차지 스윙 섞기: newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다.
     // 무작위 선택은 부르는 쪽이 한다. 굴림과 회전만 쓰므로 항상 진짜 주사위 배치가 나온다.
-    // 차지 스윙은 프로토타입 뒤로 보류라 지금은 쓰는 곳이 없다 (차지를 만들 때 씀).
+    // 차지 스윙은 프로토타입 뒤로 보류라 지금 코드에는 없다 (차지를 만들 때 이 코드를 넣음).
     public static DiceFaces ShuffleTo(DiceFaces f, int newCenter, int rotation)
     {
         if (newCenter == 7 - f.Center)
@@ -247,7 +247,7 @@ public static class Dice
 | 면 | 묶음 | 피해 | 효과 |
 |---|---|---:|---|
 | 1 표식 `Mark` | 보조 | 12 | 표식 10초: 받는 피해 +20%. 다시 걸면 시간만 갱신 |
-| 2 연타 `Combo` | 피해만 | 10 × 2 | 없음 (두 번째 타격 0.1초 뒤). 한 명에게 가장 셈 |
+| 2 연타 `Combo` | 피해만 | 10 × 2 | 없음 (두 번째 타격 0.2초 뒤. 맞은 적이 두 번 번쩍이는 게 보이게 12-14에 0.1초에서 늘림). 한 명에게 가장 셈 |
 | 3 번개 `Lightning` | 여러 명 | 15 | 맞은 적에서 4m 안, 이번에 안 맞은 적 중 가까운 2명에게 10씩 |
 | 4 방패 `Shield` | 보조 | 12 | 보호막 1겹 6초: 피격 1번을 막음 |
 | 5 강타 `Smash` | 보조 | 15 | 넉백 3m |
@@ -582,6 +582,8 @@ public class PairTracker
 
 누적 0판일 때만 나오고 설정에서 다시 켤 수 있습니다. 연습 칩 더미도 일반 칩 더미처럼 적중으로 치고, 연습 중에 켜진 램프·잠금·환호 게이지는 1웨이브가 시작될 때 초기화합니다. 완료하지 못해도 진행을 막지 않고, 새 적은 처음 나올 때마다 공략 면을 한 줄로 알려 줍니다.
 
+> **프로토타입 (12-14, `TutorialManager`):** 위 표의 최소판. 연습 칩 더미 대신 첫 웨이브를 미루고 이동(4m) → 치기(방향키 네 방향) → 대시를 해 봐야 1웨이브가 시작, 그다음 면 효과 6종 이름(한 명 쓰러뜨리기) · 조합(램프 1개 켜기)은 1웨이브 중에 안내. 저장이 없어서 "누적 0판" 대신 **게임을 켠 뒤 첫 판에만**, `Enter`로 건너뜀. 조합 효과 · 잭팟 보상이 아직 없어서 램프 2개 · 잭팟 뒤 · 2웨이브 · 환호 안내는 없음.
+
 ## 3-12. 화면
 
 | 화면 | 주요 요소 |
@@ -633,7 +635,7 @@ public class PairTracker
 | ID | 면 | 피해 | 수치 |
 |---|---|---:|---|
 | `FACE_MARK` | 1 표식 | 12 | 지속 10초, 받는 피해 +20% |
-| `FACE_COMBO` | 2 연타 | 10 × 2 | 간격 0.1초 |
+| `FACE_COMBO` | 2 연타 | 10 × 2 | 간격 0.2초 |
 | `FACE_LIGHTNING` | 3 번개 | 15 + 10 × 2 | 맞은 적에서 4m 안, 가까운 2명 |
 | `FACE_SHIELD` | 4 방패 | 12 | 보호막 1겹 6초 (다시 얻으면 덮어씀) |
 | `FACE_SMASH` | 5 강타 | 15 | 넉백 3m (방패병 가드 파괴는 4-3 방패병 규칙) |
@@ -755,16 +757,17 @@ public class PairTracker
 ```
 Assets/
 ├─ Scripts/      코드만. DiceHammer.asmdef (게임 코드 어셈블리)
-│  ├─ Player/   PlayerController · PlayerSwing · PlayerHealth · AimPreview
+│  ├─ Player/   PlayerController · PlayerSwing · PlayerHealth · AimPreview · FaceEffectRunner
 │  ├─ Dice/     Dice(DiceFaces) · PairTracker(DicePair · enum 포함) · PlayerDice · CrossNetView
 │  ├─ Enemy/    Enemy(기본) · EnemyPool (+ 적 4종 · 보스)
 │  ├─ Camera/   CameraFollow (+ 화면 흔들림)
-│  ├─ UI/       UI_Pair (임시 램프 3칸) · UI_Health (임시 체력 바) (+ UI Toolkit HUD)
-│  └─ SO/       ScriptableObject 클래스(.cs)만 (PlayerConfig · SwingConfig · PairConfig · FaceData · EnemyConfig · 나중에 WaveData 등)
-├─ Data/        ScriptableObject 에셋. PlayerConfig · SwingConfig · PairConfig · Face/(FaceData ×6) · Enemy/(EnemyConfig ×4)
-│               (+ PairEffectData ×3 · WaveData ×7 · BossData · EngraveData ×9 · ArenaData — 종류마다 하위 폴더)
+│  ├─ Manager/  RunManager (판 흐름: 웨이브 차례로 · 클리어 회복 · 결과 글자 → 다시 시작) · WaveManager (묶음 · 스폰 예고) · TutorialManager (첫 판 조작 안내) (+ 각인소 등)
+│  ├─ UI/       UI_Pair (임시 램프 3칸) · UI_Health (임시 체력 바) · UI_Wave (임시 웨이브 · 남은 적) (+ UI Toolkit HUD)
+│  └─ SO/       ScriptableObject 클래스(.cs)만 (PlayerConfig · SwingConfig · PairConfig · FaceData · EnemyConfig · WaveData 등)
+├─ Data/        ScriptableObject 에셋. PlayerConfig · SwingConfig · PairConfig · Face/(FaceData ×6) · Enemy/(EnemyConfig ×4) · Wave/(WaveData, 지금 6개)
+│               (+ PairEffectData ×3 · WaveData 7번째(보스) · BossData · EngraveData ×9 · ArenaData — 종류마다 하위 폴더)
 ├─ Prefabs/     스크립트가 붙은 게임 프리팹 (Enemy_ChipGuard + 적 4종 · 보스)
-├─ Art/         보이는 것만: Material · Shader · Mesh(아레나 바닥) · Prefab(해머 · 플레이어 · 적 모델) · Animation(해머 스윙 클립 · AC_Hammer)
+├─ Art/         보이는 것만: Material · Shader · Mesh(아레나 바닥) · Prefab(해머 · 플레이어 · 적 모델 · 스폰 예고 원 · 번개 선) · Animation(해머 스윙 클립 · AC_Hammer)
 ├─ External/    외부 에셋 (저장소에 안 올림, .gitignore). Synty/ = PolygonCasino · PolygonGeneric (캐릭터 · 카지노 소품 · 바닥 텍스처. 원본은 고치지 않고 Art/Prefab에 변형 프리팹을 만들어 씀)
 ├─ Editor/      에디터 도구 (DefaultFontSetup)
 ├─ Fonts/       NotoSansKR

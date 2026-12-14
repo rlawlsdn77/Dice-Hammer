@@ -1,15 +1,11 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
-// 플레이어 체력 · 피격 · 쓰러짐.
+// 플레이어 체력 · 보호막 · 피격 · 쓰러짐.
 // 맞은 직후와 대시 시작 직후에는 무적이고(맞은 뒤 무적 동안 몸이 빨갛게 깜빡임),
-// 체력이 0이 되면 조작을 끄고 잠시 뒤 씬을 다시 시작한다.
+// 체력이 0이 되면 조작을 끈다 (결과 표시 · 다시 시작은 RunManager).
 public class PlayerHealth : MonoBehaviour
 {
-    // 쓰러진 뒤 다시 시작할 때까지 (초). 결과 화면을 만들기 전 임시
-    private const float RestartDelay = 2f;
-
     // 맞은 뒤 무적 동안 빨강 켜짐 · 꺼짐이 바뀌는 간격 (초)
     private const float HurtBlinkInterval = 0.1f;
 
@@ -19,19 +15,26 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private GameObject model;                                  // 깜빡일 캐릭터 모델 (Body/Model)
     [SerializeField] private Color hurtBlinkColor = new Color(1f, 0.2f, 0.2f);  // 모델 기본색에 곱하는 색
 
+    [Header("보호막")]
+    [SerializeField] private GameObject barrierRing;   // 보호막이 있는 동안 발밑에 켜는 파란 원 (자식 BarrierRing, 평소 꺼짐)
+
     private PlayerController playerController;
     private Renderer[] modelRenderers;           // 모델의 몸 · 머리카락 · 안경 등
     private MaterialPropertyBlock blinkBlock;    // 빨강을 넣은 블록. 재질 사본을 만들지 않으려고 씀
     private bool isBlinkOn;
 
     private float hurtElapsedTime;   // 마지막으로 맞은 뒤 지난 시간
-    private float deadElapsedTime;   // 쓰러진 뒤 지난 시간
 
     public float Health { get; private set; }
 
     public bool IsDead => Health <= 0f;
 
-    // 체력이 바뀔 때마다 알림. 체력 표시 UI가 받아서 다시 그린다
+    // 보호막(1겹) 남은 시간. 0보다 크면 다음 피격 1번을 막는다 (4 방패)
+    public float BarrierRemainTime { get; private set; }
+
+    public bool HasBarrier => BarrierRemainTime > 0f;
+
+    // 체력이나 보호막이 바뀔 때마다 알림. 체력 표시 UI가 받아서 다시 그린다
     public event Action OnHealthChanged;
 
     private void Awake()
@@ -73,16 +76,39 @@ public class PlayerHealth : MonoBehaviour
             }
         }
 
-        // 2. 쓰러졌으면 잠시 뒤 씬을 처음부터 다시 연다
-        if (IsDead)
+        // 2. 보호막 시간이 다 되면 없앤다
+        if (HasBarrier)
         {
-            deadElapsedTime += Time.deltaTime;
-            if (deadElapsedTime >= RestartDelay)
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            BarrierRemainTime -= Time.deltaTime;
+            if (HasBarrier == false)
+                OnHealthChanged?.Invoke();
         }
+
+        // 3. 보호막이 있는 동안만 발밑 원을 켠다 (얻음 · 깨짐 · 시간 끝 모두 여기서)
+        barrierRing.SetActive(HasBarrier);
     }
 
-    // 적 공격에 맞았을 때. 무적이면(맞은 직후 · 대시 시작 직후) 무시한다
+    // 체력을 amount만큼 채운다 (최대 체력까지). 웨이브를 클리어하면 RunManager가 부른다
+    public void Heal(float amount)
+    {
+        if (IsDead)
+            return;
+
+        Health = Mathf.Min(playerConfig.maxHealth, Health + amount);
+        OnHealthChanged?.Invoke();
+    }
+
+    // 4 방패: 보호막 1겹을 duration초 동안 얻는다. 이미 있으면 새 것으로 덮어씀 (쌓이지 않음)
+    public void GiveBarrier(float duration)
+    {
+        if (IsDead)
+            return;
+
+        BarrierRemainTime = duration;
+        OnHealthChanged?.Invoke();
+    }
+
+    // 적 공격에 맞았을 때. 무적이면(맞은 직후 · 대시 시작 직후) 무시하고, 보호막이 있으면 보호막만 깨진다
     public void TakeDamage(float damage)
     {
         if (IsDead)
@@ -91,6 +117,13 @@ public class PlayerHealth : MonoBehaviour
         bool isInvincible = hurtElapsedTime < playerConfig.hurtInvincibleTime || playerController.IsDashInvincible;
         if (isInvincible)
             return;
+
+        if (HasBarrier)
+        {
+            BarrierRemainTime = 0f;
+            OnHealthChanged?.Invoke();
+            return;
+        }
 
         Health = Mathf.Max(0f, Health - damage);
         hurtElapsedTime = 0f;

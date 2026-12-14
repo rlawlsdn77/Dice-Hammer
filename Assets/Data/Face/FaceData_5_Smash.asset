@@ -13,4 +13,15 @@ MonoBehaviour:
   m_Name: FaceData_5_Smash
   m_EditorClassIdentifier: DiceHammer::FaceData
   pip: 5
+  faceType: 5
   damage: 15
+  markDuration: 0
+  markDamageBonus: 0
+  comboInterval: 0
+  chainCount: 0
+  chainRange: 0
+  chainDamage: 0
+  barrierDuration: 0
+  knockbackDistance: 3
+  blastOffset: 0
+  blastRadius: 0

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DiceHammer::PlayerConfig
   maxHealth: 100
   hurtInvincibleTime: 0.6
+  waveClearHeal: 10
   moveSpeed: 6
   swingMoveSpeedRate: 0.3
   moveAcceleration: 60

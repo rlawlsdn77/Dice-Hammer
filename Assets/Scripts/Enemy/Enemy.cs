@@ -1,11 +1,26 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 // 적 기본 클래스. 대상을 쫓아가다가 공격 거리 안이면 멈춰서 공격한다 (예고 → 내려치기 → 간격).
 // 적 종류는 이 클래스를 상속한다. CharacterController.Move로 움직여서 적끼리 겹치지 않는다.
 public class Enemy : MonoBehaviour
 {
+    // 넉백으로 밀려나는 시간 (초). 이 시간 동안 같은 속도로 밀려난다
+    private const float KnockbackTime = 0.25f;
+
+    // 맞았을 때 몸이 하얗게 번쩍이는 시간 (초)
+    private const float HitFlashTime = 0.1f;
+
     [Header("몬스터 SO (적 종류마다 다름)")]
     [SerializeField] private EnemyConfig enemyConfig;
+
+    [Header("맞았을 때 몸 색 (모델 기본색에 곱함, 1보다 크면 밝아짐)")]
+    [SerializeField] private GameObject model;   // 색을 바꿀 캐릭터 모델 (자식 Model)
+    [ColorUsage(false, true)][SerializeField] private Color hitFlashColor = new Color(3f, 3f, 3f);        // 맞은 직후
+    [ColorUsage(false, true)][SerializeField] private Color knockbackColor = new Color(4f, 1.5f, 3f);     // 5 강타로 밀려나는 동안 (분홍. 옷이 짙은 초록이라 초록도 1보다 커야 어두워지지 않음)
+
+    // 1 표식이 붙어 있는 동안 발밑에 켜는 흰 원 (자식 MarkRing, 평소 꺼짐)
+    [SerializeField] private GameObject markRing;
 
     // 공격 예고 바닥 원 (자식 Telegraph, FloorFan 셰이더 360°). 예고하는 동안만 켠다. 원 안이 맞는 범위
     [SerializeField] private GameObject telegraph;
@@ -16,6 +31,7 @@ public class Enemy : MonoBehaviour
     [Header("머리 위 체력바")]
     [SerializeField] private Transform healthBar;       // 체력바 캔버스 (자식 HealthBar). 늘 화면을 똑바로 보게 돌린다
     [SerializeField] private Transform healthBarFill;   // 남은 체력만큼 가로로 줄어드는 빨간 막대 (왼쪽 끝 기준)
+    [SerializeField] private Color markedBarColor = Color.white;   // 1 표식이 붙어 있는 동안의 막대 색
 
     private CharacterController characterController;
     private EnemyPool pool;               // 죽으면 돌아갈 풀. EnemyPool이 꺼낼 때 정해 준다
@@ -28,18 +44,44 @@ public class Enemy : MonoBehaviour
     private float telegraphElapsedTime;   // 예고 시작 뒤 지난 시간
     private float attackElapsedTime;      // 마지막으로 내려친 뒤 지난 시간
 
+    private Image healthBarImage;         // 체력 막대 그림 (표식이 붙으면 색을 바꿈)
+    private Color normalBarColor;         // 체력 막대 원래 색
+    private float markRemainTime;         // 0보다 크면 1 표식이 붙어 있음
+    private float markDamageBonus;        // 표식이 붙어 있는 동안 받는 피해 증가 (0.2 = +20%)
+
+    private Vector3 knockbackVelocity;    // 넉백으로 밀려나는 속도 (m/s)
+    private float knockbackRemainTime;    // 0보다 크면 넉백 중 (움직이지도 공격하지도 않음)
+
+    private Renderer[] modelRenderers;              // 모델의 몸 (모델 안의 꺼진 다른 캐릭터는 뺌)
+    private MaterialPropertyBlock hitFlashBlock;    // 색을 넣은 블록. 재질 사본을 만들지 않으려고 씀
+    private MaterialPropertyBlock knockbackBlock;
+    private MaterialPropertyBlock shownBlock;       // 지금 모델에 넣어 둔 블록. null = 원래 색
+    private float hitFlashRemainTime;               // 0보다 크면 하얗게 번쩍이는 중
+
     // 몸 반경 (m). 스윙 판정이 몸이 부채꼴에 걸쳤는지 볼 때 쓴다
     public float Radius => characterController.radius;
+
+    // 죽어서 풀로 돌아갔으면 true (다시 꺼낼 때까지)
+    public bool IsDead => hp <= 0f;
 
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
+        healthBarImage = healthBarFill.GetComponent<Image>();
+        normalBarColor = healthBarImage.color;
 
         // 예고 원을 앞 attackRange 지점에 반지름 attackRadius로 놓는다. 높이는 발 + 0.05m (십자 0.04m보다 위)
         float footY = characterController.center.y - characterController.height * 0.5f;
         float size = enemyConfig.attackRadius * 2f;
         telegraph.transform.localPosition = new Vector3(0f, footY + 0.05f, enemyConfig.attackRange);
         telegraph.transform.localScale = new Vector3(size, size, 1f);
+
+        // 켜진 렌더러만 모음
+        modelRenderers = model.GetComponentsInChildren<Renderer>();
+        hitFlashBlock = new MaterialPropertyBlock();
+        hitFlashBlock.SetColor("_BaseColor", hitFlashColor);
+        knockbackBlock = new MaterialPropertyBlock();
+        knockbackBlock.SetColor("_BaseColor", knockbackColor);
     }
 
     // 풀에서 꺼낼 때 위치 · 대상 · 체력을 정한다.
@@ -56,16 +98,25 @@ public class Enemy : MonoBehaviour
         healthBarFill.localScale = Vector3.one;   // 체력바 가득
         isTelegraphing = false;
         telegraph.SetActive(false);
+        markRemainTime = 0f;
+        healthBarImage.color = normalBarColor;
+        markRing.SetActive(false);
+        knockbackRemainTime = 0f;
+        hitFlashRemainTime = 0f;
 
         // 처음 붙었을 때는 바로 예고할 수 있게 간격이 다 지난 것으로 시작
         attackElapsedTime = enemyConfig.attackInterval;
     }
 
     // 해머 등에 맞았을 때. 체력이 0이 되면 풀로 돌아간다
+    // 표식이 붙어 있으면 모든 피해(번개 연쇄 등 파생 피해 포함)가 커진다
     public void TakeDamage(float damage)
     {
-        if (hp <= 0f)
-            return;   // 이미 죽음
+        if (IsDead)
+            return;
+
+        if (markRemainTime > 0f)
+            damage = damage * (1f + markDamageBonus);
 
         hp = hp - damage;
         if (hp <= 0f)
@@ -74,8 +125,36 @@ public class Enemy : MonoBehaviour
             return;
         }
 
+        hitFlashRemainTime = HitFlashTime;
+
         // 남은 체력 비율만큼 막대를 줄인다 (1 = 가득, 0.5 = 절반)
         healthBarFill.localScale = new Vector3(hp / enemyConfig.maxHp, 1f, 1f);
+    }
+
+    // 1 표식: duration초 동안 받는 피해가 damageBonus만큼 커진다. 다시 걸면 시간만 새로 시작
+    public void Mark(float duration, float damageBonus)
+    {
+        if (IsDead)
+            return;
+
+        markRemainTime = duration;
+        markDamageBonus = damageBonus;
+        healthBarImage.color = markedBarColor;
+        markRing.SetActive(true);
+    }
+
+    // 5 강타: direction 쪽으로 distance m 밀려난다 (레일 · 다른 적에 막힘). 하던 공격 예고는 취소된다
+    public void Knockback(Vector3 direction, float distance)
+    {
+        if (IsDead)
+            return;
+
+        direction.y = 0f;
+        knockbackVelocity = direction.normalized * (distance / KnockbackTime);
+        knockbackRemainTime = KnockbackTime;
+
+        isTelegraphing = false;
+        telegraph.SetActive(false);
     }
 
     private void Update()
@@ -83,7 +162,44 @@ public class Enemy : MonoBehaviour
         if (target == null)
             return;
 
-        // 1. 예고 중이면 멈춰서 기다렸다가, 예고가 끝나면 내려친다
+        // 1. 표식 시간이 다 되면 체력 막대 색을 되돌리고 발밑 원을 끈다
+        if (markRemainTime > 0f)
+        {
+            markRemainTime -= Time.deltaTime;
+            if (markRemainTime <= 0f)
+            {
+                healthBarImage.color = normalBarColor;
+                markRing.SetActive(false);
+            }
+        }
+
+        // 2. 몸 색: 밀려나는 중 = 분홍, 맞은 직후 = 하얗게 번쩍, 나머지 = 원래 색. 바뀔 때만 렌더러에 넣는다
+        if (hitFlashRemainTime > 0f)
+            hitFlashRemainTime -= Time.deltaTime;
+
+        MaterialPropertyBlock block = null;
+        if (knockbackRemainTime > 0f)
+            block = knockbackBlock;
+        else if (hitFlashRemainTime > 0f)
+            block = hitFlashBlock;
+
+        if (block != shownBlock)
+        {
+            shownBlock = block;
+            foreach (Renderer modelRenderer in modelRenderers)
+                modelRenderer.SetPropertyBlock(block);
+        }
+
+        // 3. 넉백 중이면 밀려나기만 한다. 마지막 프레임은 남은 시간만큼만 움직여서 정확히 distance m
+        if (knockbackRemainTime > 0f)
+        {
+            float moveTime = Mathf.Min(Time.deltaTime, knockbackRemainTime);
+            characterController.Move(knockbackVelocity * moveTime);
+            knockbackRemainTime -= Time.deltaTime;
+            return;
+        }
+
+        // 4. 예고 중이면 멈춰서 기다렸다가, 예고가 끝나면 내려친다
         if (isTelegraphing)
         {
             telegraphElapsedTime += Time.deltaTime;
@@ -108,7 +224,7 @@ public class Enemy : MonoBehaviour
         Vector3 toTarget = target.position - transform.position;
         toTarget.y = 0f;
 
-        // 2. 공격 거리 안이면 멈춤 (적마다 다름: 경비원 1.2m, 방패병 · 경호원 1.5m).
+        // 5. 공격 거리 안이면 멈춤 (적마다 다름: 경비원 1.2m, 방패병 · 경호원 1.5m).
         //    간격이 지났으면 대상 쪽으로 돌아서 예고를 시작한다 (예고 중에는 방향을 바꾸지 않음)
         if (toTarget.magnitude <= enemyConfig.attackRange)
         {
@@ -123,7 +239,7 @@ public class Enemy : MonoBehaviour
             return;
         }
 
-        // 3. 대상 쪽으로 이동. 길이 1짜리 방향 × 속도 × 시간 = 이번 프레임에 움직일 거리
+        // 6. 대상 쪽으로 이동. 길이 1짜리 방향 × 속도 × 시간 = 이번 프레임에 움직일 거리
         Vector3 moveDir = toTarget.normalized;
         characterController.Move(moveDir * enemyConfig.speed * Time.deltaTime);
         transform.rotation = Quaternion.LookRotation(moveDir);

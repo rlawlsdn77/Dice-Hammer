@@ -8,8 +8,6 @@ public class AimPreview : MonoBehaviour
     [SerializeField] private PlayerController player;   // 발 위치 · 바라보는 방향
     [SerializeField] private float heightOffset = 0.02f; // 바닥 깜빡임 방지 높이 (십자 0.04m보다 아래)
 
-    private static readonly int AngleId = Shader.PropertyToID("_Angle");
-
     private void Start()
     {
         MeshRenderer meshRenderer = GetComponent<MeshRenderer>();
@@ -21,7 +19,7 @@ public class AimPreview : MonoBehaviour
 
         MaterialPropertyBlock block = new MaterialPropertyBlock();
         meshRenderer.GetPropertyBlock(block);
-        block.SetFloat(AngleId, swingConfig.hitAngle);
+        block.SetFloat("_Angle", swingConfig.hitAngle);
         meshRenderer.SetPropertyBlock(block);
     }
 

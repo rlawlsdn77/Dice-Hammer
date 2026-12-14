@@ -48,35 +48,4 @@ public static class Dice
         if (dir == Vector2Int.down)  return f.Down;
         return f.Center;
     }
-
-    // 차지 스윙 섞기: newCenter를 가운데로 굴린 뒤 네 칸을 시계 방향으로 rotation번(0~3) 돌린다.
-    // 무작위 선택은 부르는 쪽이 한다. 굴림과 회전만 쓰므로 항상 진짜 주사위 배치가 나온다.
-    // 차지 스윙은 프로토타입 뒤로 보류라 지금은 쓰는 곳이 없다 (차지를 만들 때 씀).
-    public static DiceFaces ShuffleTo(DiceFaces f, int newCenter, int rotation)
-    {
-        if (newCenter == 7 - f.Center)
-        {
-            // 바닥 면은 두 번 굴려서 올린다
-            f = Roll(f, Vector2Int.up);
-            f = Roll(f, Vector2Int.up);
-        }
-        else if (newCenter != f.Center)
-        {
-            // 네 칸 중 newCenter가 있는 방향으로 한 번 굴린다
-            foreach (Vector2Int dir in Directions)
-            {
-                if (FaceAt(f, dir) == newCenter)
-                {
-                    f = Roll(f, dir);
-                    break;
-                }
-            }
-        }
-
-        // 시계 방향 1칸: 새 위 = 이전 왼쪽, 새 오른쪽 = 이전 위 (아래 · 왼쪽은 7 - 면으로 따라옴)
-        for (int i = 0; i < rotation; i++)
-            f = new DiceFaces(f.Center, f.Up, f.Left);
-
-        return f;
-    }
 }

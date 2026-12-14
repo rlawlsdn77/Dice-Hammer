@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 스윙 동작 · 판정 · 조합. PlayerController가 Swing(칸 방향, 휘두를 방향)으로 시작하고 Tick()으로 매 프레임 진행시킨다.
-// 주사위를 굴리고 → 선딜 → 판정 → 후딜. 판정이 끝날 때 맞은 적에게 면 피해를 주고 조합 판정을 한다 (헛스윙은 기록만 넘김).
+// 주사위를 굴리고 → 선딜 → 판정 → 후딜. 판정이 끝날 때 맞은 적에게 면 피해 · 면 효과(FaceEffectRunner)를 주고 조합 판정을 한다 (헛스윙은 기록만 넘김).
 public class PlayerSwing : MonoBehaviour
 {
     [SerializeField] private SwingConfig swingConfig;
@@ -17,13 +17,14 @@ public class PlayerSwing : MonoBehaviour
     [SerializeField] private AnimationClip hammerSwingClip;   // Anim_HammerSwing (길이를 읽는 데만 씀)
 
     private PlayerDice playerDice;
+    private FaceEffectRunner faceEffectRunner;
 
     // 판정 때 OverlapSphere 결과를 담는 버퍼 (매번 새 배열을 만들지 않게). 적 풀 최대 수보다 넉넉히
     private readonly Collider[] overlapBuffer = new Collider[64];
 
     private float swingElapsedTime;   // 마지막 스윙 시작 뒤 지난 시간
     private Vector3 swingDirection;   // 이번 스윙의 휘두르는 방향 (월드, 길이 1)
-    private int swingPip;             // 이번 스윙으로 친 면
+    private FaceData swingFace;       // 이번 스윙으로 친 면의 수치
     private bool isWaitingForHitEnd;  // 판정이 끝나면 피해 · 조합 판정을 해야 하는지
     private List<Enemy> hitEnemies = new List<Enemy>();   // 이번 스윙에 맞은 적 (한 적은 한 번만)
 
@@ -36,6 +37,7 @@ public class PlayerSwing : MonoBehaviour
     private void Awake()
     {
         playerDice = GetComponent<PlayerDice>();
+        faceEffectRunner = GetComponent<FaceEffectRunner>();
 
         // 처음에는 바로 휘두를 수 있게 쿨다운이 다 지난 것으로 시작
         swingElapsedTime = swingConfig.swingCooldown;
@@ -71,8 +73,14 @@ public class PlayerSwing : MonoBehaviour
         isWaitingForHitEnd = true;
         hitEnemies.Clear();
 
+        // 굴린 뒤 가운데 면 = 이번에 친 면. 그 면의 수치를 찾는다 (faceDatas 순서는 상관없고 pip으로 찾음)
         playerDice.Roll(dir);
-        swingPip = playerDice.Faces.Center;
+        int pip = playerDice.Faces.Center;
+        foreach (FaceData data in faceDatas)
+        {
+            if (data.pip == pip)
+                swingFace = data;
+        }
 
         // 해머 휘두르기 애니메이션을 처음부터 재생 (끝나면 컨트롤러가 Idle로 돌림). 클립이 스윙 전체 시간에 끝나게 속도를 맞춘다
         if (hammerAnimator != null)
@@ -85,66 +93,61 @@ public class PlayerSwing : MonoBehaviour
 
     // 적 몸이 부채꼴(swingDirection 방향, hitAngle °, 사거리 hitRange m)에 걸치면 hitEnemies에 더한다
     // 몸이 걸친 것까지 보므로 바닥에 그린 부채꼴보다 적 반경만큼 넓다 (붙은 적이 서로 밀려 옆으로 서도 맞게)
+    // 6 폭발만 부채꼴 대신 정면 blastOffset m 지점을 가운데로 한 반지름 blastRadius m 원에 몸이 걸치면 맞는다
     private void FindHitEnemies()
     {
-        // 사거리 원에 몸이 걸친 적 콜라이더를 먼저 모은다 (hitLayers만)
-        int count = Physics.OverlapSphereNonAlloc(transform.position, swingConfig.hitRange, overlapBuffer, hitLayers);
+        bool isBlast = swingFace.faceType == FaceType.Blast;
+
+        // 판정 원의 가운데 · 반지름 (부채꼴은 플레이어 자리 · 사거리)
+        Vector3 center = transform.position;
+        float radius = swingConfig.hitRange;
+        if (isBlast)
+        {
+            center = transform.position + swingDirection * swingFace.blastOffset;
+            radius = swingFace.blastRadius;
+        }
+
+        // 판정 원에 몸이 걸친 적 콜라이더를 먼저 모은다 (hitLayers만)
+        int count = Physics.OverlapSphereNonAlloc(center, radius, overlapBuffer, hitLayers);
 
         for (int i = 0; i < count; i++)
         {
             if (overlapBuffer[i].TryGetComponent(out Enemy enemy) == false || hitEnemies.Contains(enemy))
                 continue;
 
-            // 플레이어 → 적 중심 (높이 차이는 무시)
-            Vector3 toEnemy = enemy.transform.position - transform.position;
+            // 판정 가운데 → 적 중심 (높이 차이는 무시)
+            Vector3 toEnemy = enemy.transform.position - center;
             toEnemy.y = 0f;
-
-            // 사거리 + 적 반경 안이고, 반각 + 몸이 차지하는 각도(asin(반경 / 거리)) 안이면 몸이 걸친 것
             float distance = toEnemy.magnitude;
-            float bodyAngle = Mathf.Asin(Mathf.Clamp01(enemy.Radius / Mathf.Max(distance, 0.01f))) * Mathf.Rad2Deg;
 
-            bool isInRange = distance <= swingConfig.hitRange + enemy.Radius;
-            bool isInAngle = Vector3.Angle(swingDirection, toEnemy) <= swingConfig.hitAngle * 0.5f + bodyAngle;
+            // 반지름 + 적 반경 안이면 원에 몸이 걸친 것
+            bool isInRange = distance <= radius + enemy.Radius;
+
+            // 부채꼴은 각도도 본다: 반각 + 몸이 차지하는 각도(asin(반경 / 거리)) 안이면 몸이 걸친 것
+            bool isInAngle = true;
+            if (isBlast == false)
+            {
+                float bodyAngle = Mathf.Asin(Mathf.Clamp01(enemy.Radius / Mathf.Max(distance, 0.01f))) * Mathf.Rad2Deg;
+                isInAngle = Vector3.Angle(swingDirection, toEnemy) <= swingConfig.hitAngle * 0.5f + bodyAngle;
+            }
 
             if (isInRange && isInAngle)
                 hitEnemies.Add(enemy);
         }
     }
 
-    // 판정이 끝났을 때 맞은 적에게 피해를 주고 조합 판정을 한다.
-    // 면 효과 · 조합 효과 · 램프 UI가 생기기 전까지는 결과를 로그로 보여 준다.
+    // 판정이 끝났을 때 맞은 적에게 피해 · 면 효과를 주고 조합 판정을 한다.
     private void EndHit()
     {
         bool isHit = hitEnemies.Count > 0;
 
-        // 1. 이번에 친 면의 수치를 찾는다
-        FaceData face = null;
-        foreach (FaceData data in faceDatas)
-        {
-            if (data.pip == swingPip)
-                face = data;
-        }
-
-        // 2. 맞은 적마다 면 피해 (죽은 적은 풀로 돌아감). 면 효과는 아직 없음
-        foreach (Enemy enemy in hitEnemies)
-            enemy.TakeDamage(face.damage);
-
-        // 3. 조합 판정 (적중했을 때만 조합이 터짐, 헛스윙은 기록만 넘김)
-        bool isJackpot;
-        int slot = playerDice.PairTracker.TryBreak(swingPip, isHit, out isJackpot);
-
+        // 1. 맞은 적에게 면 피해 · 면 효과 (적중했을 때만)
         if (isHit)
-            Debug.Log("스윙 " + swingPip + ": 적 " + hitEnemies.Count + "마리 맞음 (피해 " + face.damage + ")");
-        else
-            Debug.Log("스윙 " + swingPip + ": 헛스윙");
+            faceEffectRunner.Run(swingFace, hitEnemies, swingDirection);
 
-        if (slot >= 0)
-        {
-            DicePair pair = playerDice.PairTracker.GetPair(slot);
-            Debug.Log("조합! " + pair.pipA + "·" + pair.pipB + " " + pair.effect + " (램프 " + slot + ")");
-        }
-
-        if (isJackpot)
-            Debug.Log("잭팟! 램프를 끄고 잠금");
+        // 2. 조합 판정 (적중했을 때만 조합이 터짐, 헛스윙은 기록만 넘김).
+        //    램프 · 잭팟 잠금은 UI_Pair가 PairTracker를 보고 그린다. 조합 효과 · 잭팟 연출은 아직 없어서 결과는 쓰지 않음
+        bool isJackpot;
+        playerDice.PairTracker.TryBreak(swingFace.pip, isHit, out isJackpot);
     }
 }

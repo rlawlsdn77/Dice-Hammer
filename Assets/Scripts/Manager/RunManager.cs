@@ -1,0 +1,109 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// 판 흐름 (프로토타입 최소). 웨이브를 차례로 진행하고(WaveManager), 웨이브를 클리어할 때마다 체력을 조금 채운다.
+// 마지막 웨이브를 클리어하면 클리어, 플레이어가 쓰러지면 실패. 어느 쪽이든 화면 가운데에 결과를 띄우고, 잠시 뒤 씬을 처음부터 다시 연다.
+// 각인소 · 보스는 아직 없어서 웨이브 사이에는 화면 가운데에 "웨이브 N 클리어!"를 잠깐 띄우고 바로 다음 웨이브를 시작한다.
+public class RunManager : MonoBehaviour
+{
+    private const float RestartDelay = 3f;   // 판이 끝난 뒤 다시 시작할 때까지 (초)
+    private const float BannerTime = 2.5f;   // "웨이브 N 클리어!"를 띄워 두는 시간 (초). 다음 웨이브 첫 묶음(3초 뒤)보다 먼저 꺼짐
+
+    [SerializeField] private WaveManager waveManager;
+    [SerializeField] private TutorialManager tutorialManager;   // 조작 안내 (이동 · 치기 · 대시)가 끝나야 첫 웨이브를 시작
+    [SerializeField] private PlayerHealth playerHealth;
+    [SerializeField] private PlayerConfig playerConfig;   // 웨이브 클리어 회복량
+
+    [Header("웨이브 (순서대로 진행, 마지막을 클리어하면 판 클리어)")]
+    [SerializeField] private WaveData[] waves;
+
+    [Header("가운데 글자 (Canvas/HUD_Result, 평소 꺼짐). 웨이브 클리어 · 판 결과를 띄운다")]
+    [SerializeField] private GameObject resultPanel;
+    [SerializeField] private TMP_Text resultText;
+
+    private bool isWaveStarted;       // 첫 웨이브를 시작했는지
+    private int waveIndex;            // 지금 웨이브 (0부터)
+    private float runElapsedTime;     // 판 시작 뒤 지난 시간
+    private float bannerRemainTime;   // 0보다 크면 "웨이브 N 클리어!"를 띄우는 중
+    private bool isRunOver;           // 판이 끝났는지 (클리어 또는 쓰러짐)
+    private float overElapsedTime;    // 판이 끝난 뒤 지난 시간
+
+    // 화면에 보이는 웨이브 번호 (1부터) · 전체 웨이브 수. 왼쪽 위 UI_Wave가 읽는다
+    public int WaveNumber => waveIndex + 1;
+    public int WaveCount => waves.Length;
+
+    private void Start()
+    {
+        resultPanel.SetActive(false);
+    }
+
+    private void Update()
+    {
+        // 1. 판이 끝났으면 잠시 뒤 다시 시작한다
+        if (isRunOver)
+        {
+            overElapsedTime += Time.deltaTime;
+            if (overElapsedTime >= RestartDelay)
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            return;
+        }
+
+        // 2. 첫 웨이브는 조작 안내(이동 · 치기 · 대시)가 끝나면 시작한다. 그 전에는 판 시간도 세지 않는다
+        if (isWaveStarted == false)
+        {
+            if (tutorialManager.IsBeforeWave)
+                return;
+
+            waveManager.StartWave(waves[0]);
+            isWaveStarted = true;
+        }
+
+        runElapsedTime += Time.deltaTime;
+
+        // 3. "웨이브 N 클리어!"는 잠깐만 보여 준다
+        if (bannerRemainTime > 0f)
+        {
+            bannerRemainTime -= Time.deltaTime;
+            if (bannerRemainTime <= 0f)
+                resultPanel.SetActive(false);
+        }
+
+        // 4. 쓰러지면 실패. 마지막 적과 같은 때 쓰러져도 실패로 친다
+        if (playerHealth.IsDead)
+        {
+            EndRun("쓰러졌습니다");
+            return;
+        }
+
+        // 5. 웨이브를 클리어하면 체력을 채우고 다음 웨이브로. 마지막 웨이브였으면 판 클리어
+        if (waveManager.IsWaveCleared)
+        {
+            if (waveIndex == waves.Length - 1)
+            {
+                EndRun("클리어!");
+                return;
+            }
+
+            playerHealth.Heal(playerConfig.waveClearHeal);
+            resultText.SetText("웨이브 " + WaveNumber + " 클리어!\n<size=60%>체력 +" + playerConfig.waveClearHeal + "</size>");
+            resultPanel.SetActive(true);
+            bannerRemainTime = BannerTime;
+
+            waveIndex++;
+            waveManager.StartWave(waves[waveIndex]);
+        }
+    }
+
+    // 결과 글자를 띄우고 다시 시작을 기다린다. 아래 줄은 도달한 웨이브와 걸린 시간 분:초 (예: 웨이브 3 · 4:05)
+    private void EndRun(string result)
+    {
+        isRunOver = true;
+        bannerRemainTime = 0f;   // 웨이브 클리어 글자 타이머가 결과 글자를 끄지 않게
+
+        int minutes = (int)(runElapsedTime / 60f);
+        int seconds = (int)(runElapsedTime % 60f);
+        resultText.SetText(result + "\n<size=60%>웨이브 " + WaveNumber + " · " + minutes + ":" + seconds.ToString("00") + "</size>");
+        resultPanel.SetActive(true);
+    }
+}
